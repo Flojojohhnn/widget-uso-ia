@@ -26,7 +26,7 @@ namespace UsoIA.UI
         readonly DispatcherTimer reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         readonly Dispatcher hilo = Dispatcher.CurrentDispatcher;
         DateTimeOffset ultimoIntento = DateTimeOffset.MinValue;
-        bool otraVez;
+        bool otraVez, yaProbeCodex;
 
         public Motor(Config c)
         {
@@ -67,7 +67,7 @@ namespace UsoIA.UI
             foreach (var l in new[] { Claude, Codex })
                 foreach (var m in l.Medidores)
                     if (m.Renovado(ahora.AddSeconds(-20))) renovo = true;
-            if (pasaron.TotalMinutes >= Config.Intervalo || (sinRed && pasaron.TotalSeconds >= 60) || (renovo && pasaron.TotalSeconds >= 120))
+            if (pasaron.TotalMinutes >= Config.Intervalo || (sinRed && pasaron.TotalSeconds >= 60) || (renovo && pasaron.TotalSeconds >= 180))
                 Refrescar();
             else Avisar();
         }
@@ -85,7 +85,7 @@ namespace UsoIA.UI
             if (Leyendo) { otraVez = true; return; }
             Leyendo = true; ultimoIntento = DateTimeOffset.Now; Avisar();
             fClaude.RutaManual = Config.RutaClaude; fCodex.RutaManual = Config.RutaCodex;
-            bool quiereGpt = Config.Gpt != false;
+            bool quiereGpt = Config.Gpt == true || (Config.Gpt == null && !yaProbeCodex); yaProbeCodex = true;
             Lectura a, b;
             try
             {

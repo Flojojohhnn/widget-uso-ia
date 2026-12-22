@@ -34,7 +34,7 @@ namespace UsoIA.UI
             p.Children.Add(Titulo("Dónde se ve"));
             var lugar = new StackPanel();
             var rincones = new[] { "arriba-izquierda", "arriba-derecha", "abajo-izquierda", "abajo-derecha" };
-            var filaRincon = Fila("Rincón", Estilo.Opciones("rincon", new[] { "↖", "↗", "↙", "↘" }, Array.IndexOf(rincones, c.Rincon), i => alRincon(rincones[i])));
+            var filaRincon = Fila("Rincón", Estilo.Opciones("rincon", new[] { "Arriba, izquierda", "Arriba, derecha", "Abajo, izquierda", "Abajo, derecha" }, Array.IndexOf(rincones, c.Rincon), i => alRincon(rincones[i]), 2));
             var filaLado = Fila("Lado de la barra", Estilo.Opciones("lado", new[] { "Izquierda", "Junto al reloj" }, c.BarraIzquierda ? 0 : 1, i => { c.BarraIzquierda = i == 0; c.BarraDx = 0; Listo(); }));
             Action ver = () => { filaRincon.Visibility = c.EnBarra ? Visibility.Collapsed : Visibility.Visible; filaLado.Visibility = c.EnBarra ? Visibility.Visible : Visibility.Collapsed; };
             lugar.Children.Add(Fila("Lugar", Estilo.Opciones("modo", new[] { "Flotando", "Barra de tareas" }, c.EnBarra ? 1 : 0, i => { c.EnBarra = i == 1; ver(); Listo(); })));

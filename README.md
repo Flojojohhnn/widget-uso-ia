@@ -27,6 +27,6 @@ Son consultas locales de uso: no mandan mensajes al modelo ni gastan tokens.
 - `tests/CoreTests`: pruebas. `dotnet run --project tests/CoreTests`
 - `installer`: instalador (Inno Setup), por usuario y sin administrador.
 - `tools`: servidor de prueba con datos inventados y recorrido con capturas en Windows.
-- `.github/workflows/construir.yml`: compila, instala y prueba en una máquina Windows. El instalador queda en la rama `resultado`.
+- `.github/workflows/construir.yml`: compila, instala y prueba en una máquina Windows. El instalador queda en la rama `resultado-windows-2025`.
 
 Compilar: `dotnet build src/UsoIA/UsoIA.csproj -c Release`. Corre sobre .NET Framework 4.8, que ya viene con Windows.

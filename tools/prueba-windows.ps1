@@ -29,13 +29,15 @@ function Foto($n) {
   $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $i.Save("$Salida\$n.png"); $g.Dispose(); $i.Dispose()
 }
-function Marco { $h = [U]::FindWindow($null, 'Uso IA'); $r = New-Object U+R; [U]::GetWindowRect($h, [ref]$r) | Out-Null; $r }
+function Marco { $h = [U]::FindWindow([NullString]::Value, 'Uso IA'); $r = New-Object U+R; [U]::GetWindowRect($h, [ref]$r) | Out-Null; $r }
 function Cerrar { if (Test-Path $exe) { Start-Process $exe '--cerrar' -Wait }; Get-Process UsoIA -ErrorAction SilentlyContinue | Stop-Process -Force }
 function Sesion($dir) {
   New-Item -ItemType Directory -Force $dir | Out-Null
   $v = [DateTimeOffset]::UtcNow.AddHours(8).ToUnixTimeMilliseconds()
   [IO.File]::WriteAllText("$dir\.credentials.json", '{"claudeAiOauth":{"accessToken":"falso","refreshToken":"falso","expiresAt":' + $v + ',"scopes":["user:inference","user:profile"],"subscriptionType":"pro","rateLimitTier":"default_claude_ai"}}')
 }
+function Tocar($x, $y) { [U]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300; [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); [U]::mouse_event(4,0,0,0,[IntPtr]::Zero) }
+$script:conProxy = $true
 $puerto = 8900
 function Escena($nombre, $modo, $config, $conSesion = $true, $extra = '', $conservar = $false, $seg = 14) {
   "== $nombre"
@@ -47,7 +49,7 @@ function Escena($nombre, $modo, $config, $conSesion = $true, $extra = '', $conse
   $script:puerto++
   $env:MODE = $modo; $env:PORT = $script:puerto
   $script:srv = Start-Process node 'proxy.js' -WorkingDirectory $mock -PassThru -WindowStyle Hidden
-  $env:CLAUDE_CONFIG_DIR = $script:cfg; $env:HTTPS_PROXY = "http://127.0.0.1:$($script:puerto)"; $env:NODE_EXTRA_CA_CERTS = "$mock\ca.crt"
+  $env:CLAUDE_CONFIG_DIR = $script:cfg; $env:HTTPS_PROXY = $(if ($script:conProxy) { "http://127.0.0.1:$($script:puerto)" } else { $null }); $env:NODE_EXTRA_CA_CERTS = "$mock\ca.crt"
   Start-Sleep 1
   if ($extra) { Start-Process $exe $extra } else { Start-Process $exe }
   $limite = (Get-Date).AddSeconds($seg)
@@ -74,25 +76,31 @@ Start-Sleep 10; $c1 = (Get-Process UsoIA).CPU; Start-Sleep 10; $c2 = (Get-Proces
 $secreto = Get-ChildItem $datos -Recurse -File | Select-String -Pattern 'falso|accessToken|Bearer' -List
 Ver (-not $secreto) 'no guarda nada de la sesión en sus archivos'
 
+$env:NADA = 1; $t0 = Measure-Command { claude -p '/usage' --output-format stream-json --verbose --safe-mode --no-session-persistence | Out-Null }; "  una consulta tarda $([math]::Round($t0.TotalSeconds,1)) s"
+
 "== arrastrar"
-[U]::SetCursorPos($r.L + 60, $r.T + 60); Start-Sleep -Milliseconds 300; [U]::mouse_event(2,0,0,0,[IntPtr]::Zero)
-foreach ($i in 1..20) { [U]::SetCursorPos($r.L + 60 - $i * 25, $r.T + 60 - $i * 22); Start-Sleep -Milliseconds 25 }
+[U]::SetCursorPos($r.L + 60, $r.T + 60) | Out-Null; Start-Sleep -Milliseconds 300; [U]::mouse_event(2,0,0,0,[IntPtr]::Zero)
+foreach ($i in 1..20) { [U]::SetCursorPos($r.L + 60 - $i * 25, $r.T + 60 - $i * 22) | Out-Null; Start-Sleep -Milliseconds 25 }
 [U]::mouse_event(4,0,0,0,[IntPtr]::Zero); Start-Sleep 1
 $r2 = Marco; Ver ($r2.L -lt $r.L - 300 -and $r2.T -lt $r.T - 300) "se movió a $($r2.L),$($r2.T)"
 Start-Process $exe '--cerrar' -Wait; Start-Process $exe; Start-Sleep 4
 $r3 = Marco; Ver ([math]::Abs($r3.L - $r2.L) -le 3 -and [math]::Abs($r3.T - $r2.T) -le 3) "al reabrir vuelve al mismo lugar: $($r3.L),$($r3.T)"
 Foto '02-movido'
-[U]::SetCursorPos($r3.L + 60, $r3.T + 60); [U]::mouse_event(8,0,0,0,[IntPtr]::Zero); [U]::mouse_event(16,0,0,0,[IntPtr]::Zero); Start-Sleep 1; Foto '03-menu'
+[U]::SetCursorPos($r3.L + 60, $r3.T + 60) | Out-Null; [U]::mouse_event(8,0,0,0,[IntPtr]::Zero); [U]::mouse_event(16,0,0,0,[IntPtr]::Zero); Start-Sleep 1; Foto '03-menu'
 [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 
 Escena '04-barra-de-tareas' 'ok' "{$base,`"enBarra`":true}"
-$r = Marco; $t = New-Object U+R; [U]::GetWindowRect([U]::FindWindow('Shell_TrayWnd', $null), [ref]$t) | Out-Null
+$r = Marco; $t = New-Object U+R; [U]::GetWindowRect([U]::FindWindow('Shell_TrayWnd', [NullString]::Value), [ref]$t) | Out-Null
 Ver ($r.T -ge $t.T -and $r.B -le $t.B) "adentro de la barra: tira $($r.L),$($r.T),$($r.Ri),$($r.B); barra $($t.L),$($t.T),$($t.Ri),$($t.B)"
-[U]::SetCursorPos($r.L + 30, $r.T + 12); Start-Sleep 2; Foto '05-barra-detalle'; [U]::SetCursorPos(5, 5)
+[U]::SetCursorPos($r.L + 30, $r.T + 12) | Out-Null; Start-Sleep 2; Foto '05-barra-detalle'; [U]::SetCursorPos(5, 5) | Out-Null
 
 Escena '06-ajustes' 'ok' "{$base,`"rincon`":`"arriba-izquierda`"}" $true '--ajustes'
 Escena '07-sin-conectar' 'ok' "{$base}" $false
 Ver ((Registro) -like '*SinConectar*') 'sin conectar'
+$r = Marco; Tocar ($r.L + 60) ($r.B - 32); Start-Sleep 7; Foto '07b-tocar-conectar'
+Ver ([bool](Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*auth*login*--claudeai*' })) 'Conectar abre el ingreso oficial de Claude'
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*auth*login*--claudeai*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Escena '08-sesion-vencida' '401' "{$base,`"tuvoClaude`":true}"
 Ver ((Registro) -like '*Vencido*') 'sesión vencida'
 Escena '09-sin-dato' '429' "{$base}"
@@ -111,8 +119,18 @@ Registro; Ver ((Registro) -like '*Codex: SinConectar*') 'habla con el Codex ofic
 "== sin Claude Code"
 $pathAntes = $env:PATH; $npm = (npm prefix -g).Trim()
 Rename-Item "$npm\claude.cmd" 'claude.cmd.x'
-Escena '12-falta-claude-code' 'ok' "{$base}"
+$script:conProxy = $false
+Escena '12-falta-claude-code' 'ok' "{$base}" $false
 Ver ((Registro) -like '*NoInstalado*') 'avisa que falta Claude Code'
+$r = Marco; Tocar ($r.L + 60) ($r.B - 32); Start-Sleep 2; Foto '13-instalar-pregunta'
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+$oficial = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
+$lim = (Get-Date).AddSeconds(75); do { Start-Sleep 2 } while ((Get-Date) -lt $lim -and -not (Test-Path $oficial))
+Start-Sleep 6; Foto '14-instalador-oficial'
+Ver (Test-Path $oficial) 'el botón Instalar baja el Claude Code oficial'
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*claude.ai/install.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep 8; Foto '15-despues-de-instalar'
+Ver ((Registro) -like '*SinConectar*') 'y el widget lo encuentra solo, sin reiniciar'
 Rename-Item "$npm\claude.cmd.x" 'claude.cmd'
 
 "== actualizar encima y desinstalar"

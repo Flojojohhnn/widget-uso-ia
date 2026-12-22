@@ -73,9 +73,9 @@ namespace UsoIA.UI
         }
 
         /// <summary>Fila de opciones donde queda marcada una sola.</summary>
-        public static FrameworkElement Opciones(string grupo, string[] textos, int elegida, Action<int> cambio)
+        public static FrameworkElement Opciones(string grupo, string[] textos, int elegida, Action<int> cambio, int filas = 1)
         {
-            var g = new UniformGrid { Rows = 1 };
+            var g = new UniformGrid { Rows = filas };
             for (int i = 0; i < textos.Length; i++)
             {
                 int n = i;
