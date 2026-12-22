@@ -173,7 +173,7 @@ namespace UsoIA.UI
                 movio = true;
                 Win32.SetWindowPos(h, IntPtr.Zero, r0.L + dx, c.EnBarra ? r0.T : r0.T + dy, 0, 0, Win32.SinTamano | Win32.SinActivar | Win32.SinOrden);
             };
-            soltar = (o, ev) => fin(); perder = (o, ev) => fin();
+            soltar = (o, ev) => { mover(o, ev); fin(); }; perder = (o, ev) => fin();
             MouseMove += mover; MouseLeftButtonUp += soltar; LostMouseCapture += perder;
         }
 

@@ -142,9 +142,11 @@ namespace UsoIA.UI
                 ? "Claude Code es el programa oficial de Anthropic que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde claude.ai."
                 : "Codex es el programa oficial de OpenAI que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde chatgpt.com.";
             if (!Pregunta.Hacer("instalar", t, "Instalar", "Ahora no")) return;
-            Abrir(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-                "-NoProfile -ExecutionPolicy Bypass -Command \"irm " + url + " | iex; Write-Host ''; Read-Host 'Cuando termine, apreta Enter para volver al widget'\"")
-            { UseShellExecute = false });
+// El instalador oficial corre en su propio PowerShell; la pausa final deja leer qué pasó aunque falle.
+            var ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+            Abrir(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d /s /c \"title Instalar " + (claude ? "Claude Code" : "Codex") + " & \"" + ps + "\" -NoProfile -ExecutionPolicy Bypass -Command \"irm " + url
+                + " | iex\" & echo. & echo Listo. Cerra esta ventana para volver al widget. & pause >nul\"") { UseShellExecute = false });
         }
 
         async void Abrir(ProcessStartInfo psi)

@@ -113,8 +113,11 @@ $viejo = '{"claude":{"plan":"Pro","tomado":"' + $h.AddMinutes(-50).ToString('o')
 Cerrar; Remove-Item $datos -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $datos | Out-Null
 [IO.File]::WriteAllText("$datos\ultimo-dato.json", $viejo); $script:cfg = "$env:TEMP\claude-viejo"; Sesion $script:cfg
 Escena '10-dato-viejo' '429' "{$base}" $true '' $true
-Escena '10b-sin-internet' 'offline' "{$base,`"fondo`":0.76}"
-Registro
+$hosts = "$env:SystemRoot\System32\drivers\etc\hosts"; $antes = [IO.File]::ReadAllText($hosts)
+[IO.File]::WriteAllText($hosts, $antes + "`r`n127.0.0.1 api.anthropic.com`r`n"); $script:conProxy = $false
+Escena '10b-sin-internet' 'ok' "{$base,`"fondo`":0.76}" $true '' $false 30
+[IO.File]::WriteAllText($hosts, $antes); $script:conProxy = $true
+Ver ((Registro) -like '*SinInternet*') 'sin internet'
 Escena '11-gpt-sin-conectar' 'ok' '{"presentado":true,"gpt":true,"escala":1.25}' $true '' $false 25
 Registro; Ver ((Registro) -like '*Codex: SinConectar*') 'habla con el Codex oficial'
 
@@ -129,6 +132,7 @@ $q = Marco 'Uso IA: instalar'; Tocar ($q.Ri - 60) ($q.B - 40)
 $oficial = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
 $lim = (Get-Date).AddSeconds(75); do { Start-Sleep 2 } while ((Get-Date) -lt $lim -and -not (Test-Path $oficial))
 Start-Sleep 6; Foto '14-instalador-oficial'
+if (-not (Test-Path $oficial)) { "--- instalador oficial, a mano:"; powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex' 2>&1 | Select-Object -First 25 | Out-String }
 Ver (Test-Path $oficial) 'el botón Instalar baja el Claude Code oficial'
 Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*claude.ai/install.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep 8; Foto '15-despues-de-instalar'
