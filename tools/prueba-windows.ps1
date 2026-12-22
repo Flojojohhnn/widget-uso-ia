@@ -79,7 +79,7 @@ Ver (-not $secreto) 'no guarda nada de la sesión en sus archivos'
 $env:NADA = 1; $t0 = Measure-Command { claude -p '/usage' --output-format stream-json --verbose --safe-mode --no-session-persistence | Out-Null }; "  una consulta tarda $([math]::Round($t0.TotalSeconds,1)) s"
 
 "== arrastrar"
-[U]::SetCursorPos($r.L + 60, $r.T + 60) | Out-Null; Start-Sleep -Milliseconds 300; [U]::mouse_event(2,0,0,0,[IntPtr]::Zero)
+[U]::SetCursorPos($r.L + 60, $r.T + 60) | Out-Null; Start-Sleep -Milliseconds 300; [U]::mouse_event(2,0,0,0,[IntPtr]::Zero); Start-Sleep -Milliseconds 400
 foreach ($i in 1..20) { [U]::SetCursorPos($r.L + 60 - $i * 25, $r.T + 60 - $i * 22) | Out-Null; Start-Sleep -Milliseconds 25 }
 [U]::mouse_event(4,0,0,0,[IntPtr]::Zero); Start-Sleep 1
 $r2 = Marco; Ver ($r2.L -lt $r.L - 300 -and $r2.T -lt $r.T - 300) "se movió a $($r2.L),$($r2.T)"
@@ -132,8 +132,9 @@ $q = Marco 'Uso IA: instalar'; Tocar ($q.Ri - 60) ($q.B - 40)
 $oficial = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
 $lim = (Get-Date).AddSeconds(75); do { Start-Sleep 2 } while ((Get-Date) -lt $lim -and -not (Test-Path $oficial))
 Start-Sleep 6; Foto '14-instalador-oficial'
-if (-not (Test-Path $oficial)) { "--- instalador oficial, a mano:"; powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex' 2>&1 | Select-Object -First 25 | Out-String }
-Ver (Test-Path $oficial) 'el botón Instalar baja el Claude Code oficial'
+$solo = Test-Path $oficial
+if (-not $solo) { "--- instalador oficial, a mano:"; powershell -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex' 2>&1 | Select-Object -First 25 | Out-String }
+Ver $solo 'el botón Instalar baja el Claude Code oficial'
 Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*claude.ai/install.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep 8; Foto '15-despues-de-instalar'
 Ver ((Registro) -like '*SinConectar*') 'y el widget lo encuentra solo, sin reiniciar'

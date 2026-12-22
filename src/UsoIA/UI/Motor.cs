@@ -144,9 +144,12 @@ namespace UsoIA.UI
             if (!Pregunta.Hacer("instalar", t, "Instalar", "Ahora no")) return;
 // El instalador oficial corre en su propio PowerShell; la pausa final deja leer qué pasó aunque falle.
             var ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-            Abrir(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
                 "/d /s /c \"title Instalar " + (claude ? "Claude Code" : "Codex") + " & \"" + ps + "\" -NoProfile -ExecutionPolicy Bypass -Command \"irm " + url
-                + " | iex\" & echo. & echo Listo. Cerra esta ventana para volver al widget. & pause >nul\"") { UseShellExecute = false });
+                + " | iex\" & echo. & echo Ya podés cerrar esta ventana para volver al widget. & pause >nul\"") { UseShellExecute = false };
+            // Heredada de PowerShell 7, esta variable le esconde comandos básicos al PowerShell de Windows.
+            if (psi.EnvironmentVariables.ContainsKey("PSModulePath")) psi.EnvironmentVariables.Remove("PSModulePath");
+            Abrir(psi);
         }
 
         async void Abrir(ProcessStartInfo psi)
