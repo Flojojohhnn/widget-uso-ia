@@ -1,0 +1,63 @@
+== instalar
+  bien   instalador, código 0
+  bien   quedó instalado sin administrador
+  bien   arranca con Windows
+== 01-flotante
+2026-12-22 21:12:27  Claude: Ok
+  bien   lee los porcentajes con el Claude Code oficial
+  bien   porcentajes: 37,61,84
+  FALLA  abajo a la derecha: 0,0,0,0 en 1920x1032
+  memoria: 38 MB privados, 57 MB en uso; CPU 0.28 s
+  CPU en reposo: 0 %
+  bien   no guarda nada de la sesión en sus archivos
+== arrastrar
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+  FALLA  se movió a 0,0
+  bien   al reabrir vuelve al mismo lugar: 0,0
+True
+== 04-barra-de-tareas
+  FALLA  adentro de la barra: tira 0,0,0,0; barra 0,1032,1920,1080
+True
+True
+== 06-ajustes
+== 07-sin-conectar
+  bien   sin conectar
+== 08-sesion-vencida
+  bien   sesión vencida
+== 09-sin-dato
+  bien   el proveedor no da el dato
+  bien   no inventa porcentajes
+== 10-dato-viejo
+== 11-gpt-sin-conectar
+2026-12-22 21:13:36  Claude: Ok
+2026-12-22 21:13:36  Codex: SinConectar
+  bien   habla con el Codex oficial
+== sin Claude Code
+== 12-falta-claude-code
+  bien   avisa que falta Claude Code
+== actualizar encima y desinstalar
+  bien   reinstala encima, cerrándolo antes
+  bien   se desinstala
+  bien   borra sus datos
+  bien   deja de arrancar con Windows
+FALLAS: 3
