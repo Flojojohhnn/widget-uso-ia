@@ -139,9 +139,9 @@ namespace UsoIA.UI
         {
             var url = claude ? "https://claude.ai/install.ps1" : "https://chatgpt.com/codex/install.ps1";
             var t = claude
-                ? "Claude Code es el programa oficial de Anthropic que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde claude.ai. ¿Seguimos?"
-                : "Codex es el programa oficial de OpenAI que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde chatgpt.com. ¿Seguimos?";
-            if (MessageBox.Show(t, "Uso IA", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+                ? "Claude Code es el programa oficial de Anthropic que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde claude.ai."
+                : "Codex es el programa oficial de OpenAI que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde chatgpt.com.";
+            if (!Pregunta.Hacer("instalar", t, "Instalar", "Ahora no")) return;
             Abrir(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                 "-NoProfile -ExecutionPolicy Bypass -Command \"irm " + url + " | iex; Write-Host ''; Read-Host 'Cuando termine, apreta Enter para volver al widget'\"")
             { UseShellExecute = false });
@@ -158,7 +158,7 @@ namespace UsoIA.UI
             catch (Exception e)
             {
                 Registro.Anotar("No pude abrir la ventana: " + e.GetType().Name);
-                MessageBox.Show("No pude abrir la ventana de ingreso. Probá de nuevo.", "Uso IA");
+                Pregunta.Hacer("aviso", "No pude abrir la ventana. Probá de nuevo.", "Entendido", null);
             }
             Esperando = false;
             Refrescar();

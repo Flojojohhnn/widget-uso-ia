@@ -29,7 +29,7 @@ function Foto($n) {
   $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $i.Save("$Salida\$n.png"); $g.Dispose(); $i.Dispose()
 }
-function Marco { $h = [U]::FindWindow([NullString]::Value, 'Uso IA'); $r = New-Object U+R; [U]::GetWindowRect($h, [ref]$r) | Out-Null; $r }
+function Marco($t = 'Uso IA') { $h = [U]::FindWindow([NullString]::Value, $t); $r = New-Object U+R; [U]::GetWindowRect($h, [ref]$r) | Out-Null; $r }
 function Cerrar { if (Test-Path $exe) { Start-Process $exe '--cerrar' -Wait }; Get-Process UsoIA -ErrorAction SilentlyContinue | Stop-Process -Force }
 function Sesion($dir) {
   New-Item -ItemType Directory -Force $dir | Out-Null
@@ -113,6 +113,8 @@ $viejo = '{"claude":{"plan":"Pro","tomado":"' + $h.AddMinutes(-50).ToString('o')
 Cerrar; Remove-Item $datos -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $datos | Out-Null
 [IO.File]::WriteAllText("$datos\ultimo-dato.json", $viejo); $script:cfg = "$env:TEMP\claude-viejo"; Sesion $script:cfg
 Escena '10-dato-viejo' '429' "{$base}" $true '' $true
+Escena '10b-sin-internet' 'offline' "{$base,`"fondo`":0.76}"
+Registro
 Escena '11-gpt-sin-conectar' 'ok' '{"presentado":true,"gpt":true,"escala":1.25}' $true '' $false 25
 Registro; Ver ((Registro) -like '*Codex: SinConectar*') 'habla con el Codex oficial'
 
@@ -123,7 +125,7 @@ $script:conProxy = $false
 Escena '12-falta-claude-code' 'ok' "{$base}" $false
 Ver ((Registro) -like '*NoInstalado*') 'avisa que falta Claude Code'
 $r = Marco; Tocar ($r.L + 60) ($r.B - 32); Start-Sleep 2; Foto '13-instalar-pregunta'
-[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+$q = Marco 'Uso IA: instalar'; Tocar ($q.Ri - 60) ($q.B - 40)
 $oficial = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
 $lim = (Get-Date).AddSeconds(75); do { Start-Sleep 2 } while ((Get-Date) -lt $lim -and -not (Test-Path $oficial))
 Start-Sleep 6; Foto '14-instalador-oficial'
