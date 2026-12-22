@@ -1,0 +1,61 @@
+name: Construir y probar en Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: dotnet build src/UsoIA/UsoIA.csproj -c Release
+      - name: Probar la lectura de datos
+        run: dotnet run --project tests/CoreTests -c Release
+      - name: Armar el instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp installer\uso-ia.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          (Get-FileHash dist\UsoIA-Instalador.exe -Algorithm SHA256).Hash | Tee-Object dist\sha256.txt
+      - name: Programas oficiales para la prueba completa
+        run: npm install -g @anthropic-ai/claude-code @openai/codex
+      - name: Certificados de prueba
+        shell: bash
+        working-directory: tools/mock
+        run: bash certificados.sh
+      - name: Pantalla
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          (Get-ComputerInfo -Property OsName, OsBuildNumber) | Format-List
+      - name: Probar el widget instalado
+        id: prueba
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          & tools\prueba-windows.ps1 -Instalador (Resolve-Path dist\UsoIA-Instalador.exe) -Salida dist\capturas *>&1 | Tee-Object dist\prueba.txt
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado
+          path: dist
+      - name: Publicar en la rama de resultados
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/r && cp -r dist/. /tmp/r/ && cd /tmp/r
+          git init -q && git checkout -q -b resultado
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Resultado de ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultado
+      - name: Avisar si falló alguna prueba
+        if: steps.prueba.outcome == 'failure'
+        run: exit 1
