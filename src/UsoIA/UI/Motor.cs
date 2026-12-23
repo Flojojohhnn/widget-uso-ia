@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using UsoIA.Core;
+using static UsoIA.Core.Idioma;
 
 namespace UsoIA.UI
 {
@@ -74,6 +75,13 @@ namespace UsoIA.UI
 
         void Avisar() { var c = Cambio; if (c != null) c(); }
 
+        /// <summary>Todo lo que está a la vista se vuelve a escribir en el momento.</summary>
+        public void CambiarIdioma(bool ingles)
+        {
+            Config.Ingles = Idioma.Ingles = ingles;
+            Config.Guardar(); Avisar();
+        }
+
         /// <summary>Actualización a mano: no más de una cada 15 segundos.</summary>
         public void RefrescarAMano()
         {
@@ -129,7 +137,7 @@ namespace UsoIA.UI
             if (exe == null) { Instalar(claude); return; }
             var args = claude ? "auth login --claudeai" : "login";
             var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-                "/d /s /c \"title Entrar con tu cuenta & \"" + exe + "\" " + args + " || pause\"") { UseShellExecute = false };
+                "/d /s /c \"title " + T("Sign in with your account", "Entrar con tu cuenta") + " & \"" + exe + "\" " + args + " || pause\"") { UseShellExecute = false };
             foreach (var k in new[] { "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY", "CLAUDECODE" })
                 if (psi.EnvironmentVariables.ContainsKey(k)) psi.EnvironmentVariables.Remove(k);
             Abrir(psi);
@@ -139,14 +147,16 @@ namespace UsoIA.UI
         {
             var url = claude ? "https://claude.ai/install.ps1" : "https://chatgpt.com/codex/install.ps1";
             var t = claude
-                ? "Claude Code es el programa oficial de Anthropic que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde claude.ai."
-                : "Codex es el programa oficial de OpenAI que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde chatgpt.com.";
-            if (!Pregunta.Hacer("instalar", t, "Instalar", "Ahora no")) return;
+                ? T("Claude Code is Anthropic's official app, and it gives the widget its data.\n\nA window will open to download and install it from claude.ai.",
+                    "Claude Code es el programa oficial de Anthropic que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde claude.ai.")
+                : T("Codex is OpenAI's official app, and it gives the widget its data.\n\nA window will open to download and install it from chatgpt.com.",
+                    "Codex es el programa oficial de OpenAI que le da el dato al widget.\n\nSe va a abrir una ventana que lo descarga e instala desde chatgpt.com.");
+            if (!Pregunta.Hacer(T("install", "instalar"), t, T("Install", "Instalar"), T("Not now", "Ahora no"))) return;
 // El instalador oficial corre en su propio PowerShell; la pausa final deja leer qué pasó aunque falle.
             var ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
             var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-                "/d /s /c \"title Instalar " + (claude ? "Claude Code" : "Codex") + " & \"" + ps + "\" -NoProfile -ExecutionPolicy Bypass -Command \"irm " + url
-                + " | iex\" & echo. & echo Ya podés cerrar esta ventana para volver al widget. & pause >nul\"") { UseShellExecute = false };
+                "/d /s /c \"title " + T("Install ", "Instalar ") + (claude ? "Claude Code" : "Codex") + " & \"" + ps + "\" -NoProfile -ExecutionPolicy Bypass -Command \"irm " + url
+                + " | iex\" & echo. & echo " + T("You can close this window now and go back to the widget.", "Ya podés cerrar esta ventana para volver al widget.") + " & pause >nul\"") { UseShellExecute = false };
             // Heredada de PowerShell 7, esta variable le esconde comandos básicos al PowerShell de Windows.
             if (psi.EnvironmentVariables.ContainsKey("PSModulePath")) psi.EnvironmentVariables.Remove("PSModulePath");
             Abrir(psi);
@@ -163,7 +173,7 @@ namespace UsoIA.UI
             catch (Exception e)
             {
                 Registro.Anotar("No pude abrir la ventana: " + e.GetType().Name);
-                Pregunta.Hacer("aviso", "No pude abrir la ventana. Probá de nuevo.", "Entendido", null);
+                Pregunta.Hacer(T("notice", "aviso"), T("I couldn't open the window. Please try again.", "No pude abrir la ventana. Probá de nuevo."), T("OK", "Entendido"), null);
             }
             Esperando = false;
             Refrescar();

@@ -26,6 +26,7 @@ static class Pruebas
         var ahora = new DateTimeOffset(2026, 12, 22, 21, 0, 0, TimeSpan.Zero);
         bool ses;
 
+        Idioma.Ingles = false;
         // Informe estructurado
         var l = FuenteClaude.Interpretar(Linea("{\"limits\":[" +
             "{\"kind\":\"session\",\"group\":\"session\",\"percent\":37,\"resets_at\":\"2026-12-22T23:23:29.170Z\",\"scope\":null}," +
@@ -88,6 +89,31 @@ static class Pruebas
         Es("2 h 24 min", Fechas.Falta(TimeSpan.FromMinutes(144)), "falta"); Es("3 días 8 h", Fechas.Falta(TimeSpan.FromHours(80)), "falta días"); Es("1 día", Fechas.Falta(TimeSpan.FromHours(24)), "un día");
         var ida = Lectura.DeJson(Json.Leer(Json.Escribir(bueno.AJson()))); Es(bueno.TomadoEn, ida.TomadoEn, "guardar y leer"); Es(40.0, ida.Medidores[0].Usado, "guardar y leer %");
         Es("a\"\\\n\u00e1", Json.Leer(Json.Escribir("a\"\\\n\u00e1")), "json ida y vuelta");
+
+        // Inglés: mismos datos, otros textos
+        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        Func<int, int, int, int, DateTimeOffset> local = (d, h, m, s) => new DateTimeOffset(new DateTime(2026, 12, d, h, m, s, DateTimeKind.Local));
+        var hoy = local(22, 18, 0, 0);
+        l = FuenteClaude.Interpretar(Linea("{\"limits\":[{\"kind\":\"session\",\"percent\":37},{\"kind\":\"weekly_all\",\"percent\":61},{\"kind\":\"weekly_scoped\",\"percent\":5,\"scope\":{\"model\":{\"display_name\":\"Fable\"}}}]}"), ahora, out ses);
+        l.TomadoEn = ahora; l = Lectura.DeJson(Json.Leer(Json.Escribir(l.AJson())));
+        Es("Sesión de 5 horas/Semana/Semana, Fable/Sem", string.Join("/", l.Medidores.Select(x => x.Nombre)) + "/" + l.Medidores[1].Corto, "nombres guardados, en español");
+        Es("mañana 05:00", Fechas.Cuando(local(23, 4, 59, 59), hoy), "mañana"); Es("sáb 26 a las 04:59", Fechas.Cuando(local(26, 4, 59, 0), hoy), "otro día");
+        Es("queda 63 %", Mensajes.Porcentaje(63, true), "porcentaje");
+        Idioma.Ingles = true;
+        Es("5-hour session/Week/Week, Fable/Wk", string.Join("/", l.Medidores.Select(x => x.Nombre)) + "/" + l.Medidores[1].Corto, "los mismos, en inglés");
+        Es("today at 8:23 PM", Fechas.Cuando(local(22, 20, 23, 0), hoy), "today"); Es("tomorrow at 5:00 AM", Fechas.Cuando(local(23, 4, 59, 59), hoy), "tomorrow");
+        Es("yesterday at 12:05 AM", Fechas.Cuando(local(21, 0, 5, 0), hoy), "yesterday"); Es("Sat 26 at 4:59 AM", Fechas.Cuando(local(26, 4, 59, 0), hoy), "weekday");
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE"); Es("today at 20:23", Fechas.Cuando(local(22, 20, 23, 0), hoy), "24 horas si Windows lo usa");
+        Es("3 days 8 h", Fechas.Falta(TimeSpan.FromHours(80)), "days"); Es("1 day", Fechas.Falta(TimeSpan.FromHours(24)), "day"); Es("63% left", Mensajes.Porcentaje(63, true), "percent");
+        var en = new Lectura { Estado = Estado.Ok, TomadoEn = local(22, 17, 58, 0), Medidores = { new Medidor { Usado = 40, Reinicio = local(22, 20, 24, 0) } } };
+        Es("Updated 17:58", Mensajes.Pie(en, hoy, 5), "footer"); Es("Resets today at 20:24, in 2 h 24 min", Mensajes.Renovacion(en.Medidores[0], hoy), "reset");
+        en.Estado = Estado.NoDisponible; Es("No new data. Last: 17:58", Mensajes.Pie(en, hoy, 5), "footer sin dato");
+        foreach (Estado e in Enum.GetValues(typeof(Estado))) foreach (var cl in new[] { true, false })
+        {
+            Idioma.Ingles = true; var i = new[] { Mensajes.Titulo(e, cl), Mensajes.Detalle(e, cl), Mensajes.Boton(e) };
+            Idioma.Ingles = false; var c = new[] { Mensajes.Titulo(e, cl), Mensajes.Detalle(e, cl), Mensajes.Boton(e) };
+            for (int n = 0; n < 3; n++) Es(string.IsNullOrEmpty(c[n]), string.IsNullOrEmpty(i[n]) || i[n] == c[n], "texto en los dos idiomas: " + e + " " + n);
+        }
 
         Console.WriteLine(bien + " bien, " + mal + " mal");
         return mal == 0 ? 0 : 1;

@@ -116,22 +116,23 @@ namespace UsoIA.Core
                 if (!u.HasValue) continue;
                 var min = Json.Numero(r, k, "windowDurationMins");
                 var fin = Json.Numero(r, k, "resetsAt");
-                string n, c; Nombre(min, out n, out c);
-                l.Medidores.Add(new Medidor { Id = k, Nombre = n, Corto = c, Usado = Medidas.Limitar(u.Value), Reinicio = fin.HasValue ? Fechas.DesdeUnix(fin.Value) : (DateTimeOffset?)null });
+                var m = new Medidor { Id = k, Usado = Medidas.Limitar(u.Value), Reinicio = fin.HasValue ? Fechas.DesdeUnix(fin.Value) : (DateTimeOffset?)null };
+                Nombrar(m, min); l.Medidores.Add(m);
             }
             if (l.Medidores.Count > 0) { l.Estado = Estado.Ok; l.TomadoEn = DateTimeOffset.UtcNow; }
             return l;
         }
 
-        static void Nombre(double? min, out string n, out string c)
+        static void Nombrar(Medidor x, double? min)
         {
-            if (!min.HasValue) { n = "Límite"; c = "Lím"; return; }
+            if (!min.HasValue) { x.Poner("Limit", "Límite", "Lim", "Lím"); return; }
             int m = (int)min.Value;
-            if (m >= 10000 && m <= 10160) { n = "Semana"; c = "Sem"; }
-            else if (m >= 40000 && m <= 45000) { n = "Mes"; c = "Mes"; }
-            else if (m >= 1440) { n = "Ventana de " + Math.Round(m / 1440.0) + " días"; c = Math.Round(m / 1440.0) + " d"; }
-            else if (m >= 60) { n = "Sesión de " + Math.Round(m / 60.0) + " horas"; c = Math.Round(m / 60.0) + " h"; }
-            else { n = "Ventana de " + m + " min"; c = m + " min"; }
+            double d = Math.Round(m / 1440.0), h = Math.Round(m / 60.0);
+            if (m >= 10000 && m <= 10160) x.Poner("Week", "Semana", "Wk", "Sem");
+            else if (m >= 40000 && m <= 45000) x.Poner("Month", "Mes", "Mo", "Mes");
+            else if (m >= 1440) x.Poner(d + "-day window", "Ventana de " + d + " días", d + " d", d + " d");
+            else if (m >= 60) x.Poner(h + "-hour session", "Sesión de " + h + " horas", h + " h", h + " h");
+            else x.Poner(m + "-min window", "Ventana de " + m + " min", m + " min", m + " min");
         }
     }
 }

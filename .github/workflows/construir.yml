@@ -1,7 +1,7 @@
 name: Construir y probar en Windows
 on:
   push:
-    branches: [main]
+    branches: [main, 'windows/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Compilar
         run: dotnet build src/UsoIA/UsoIA.csproj -c Release
       - name: Probar la lectura de datos
@@ -28,6 +30,13 @@ jobs:
           & $iscc /Qp installer\uso-ia.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           (Get-FileHash dist\UsoIA-Instalador.exe -Algorithm SHA256).Hash | Tee-Object dist\sha256.txt
+      - name: Armar la versión 1.0, para probar la actualización
+        shell: pwsh
+        run: |
+          git worktree add "$env:RUNNER_TEMP\anterior" 6300f71
+          dotnet build "$env:RUNNER_TEMP\anterior\src\UsoIA\UsoIA.csproj" -c Release
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "$env:RUNNER_TEMP\anterior\installer\uso-ia.iss"
+          exit $LASTEXITCODE
       - name: Programas oficiales para la prueba completa
         run: npm install -g @anthropic-ai/claude-code @openai/codex
       - name: Certificados de prueba
@@ -45,7 +54,7 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: |
-          & tools\prueba-windows.ps1 -Instalador (Resolve-Path dist\UsoIA-Instalador.exe) -Salida dist\capturas *>&1 | Tee-Object dist\prueba.txt
+          & tools\prueba-windows.ps1 -Instalador (Resolve-Path dist\UsoIA-Instalador.exe) -Anterior "$env:RUNNER_TEMP\anterior\dist\UsoIA-Instalador.exe" -Salida dist\capturas *>&1 | Tee-Object dist\prueba.txt
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         if: always()
@@ -55,12 +64,15 @@ jobs:
       - name: Publicar en la rama de resultados
         if: always()
         shell: bash
+        # Solo main reemplaza el instalador que se descarga; las demás ramas dejan el suyo aparte.
         run: |
+          destino="resultado-${{ matrix.os }}"
+          if [ "$GITHUB_REF_NAME" != main ]; then destino="prueba-${GITHUB_REF_NAME//\//-}-${{ matrix.os }}"; fi
           mkdir -p /tmp/r && cp -r dist/. /tmp/r/ && cd /tmp/r
-          git init -q && git checkout -q -b resultado-${{ matrix.os }}
+          git init -q && git checkout -q -b "$destino"
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -q -m "Resultado de ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultado-${{ matrix.os }}
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$destino"
       - name: Avisar si falló alguna prueba
         if: steps.prueba.outcome == 'failure'
         run: exit 1
