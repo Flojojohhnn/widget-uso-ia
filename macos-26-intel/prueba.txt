@@ -1,0 +1,79 @@
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+x86_64
+2.1.356 (Claude Code)
+== instalar
+Applications
+Uso IA.app
+  bien   la app está íntegra
+x86_64 arm64
+1.1M	/Applications/Uso IA.app
+  descarga: 0.53802 MB
+== 01-flotante
+2026-12-23 03:46:05  Claude: Ok
+  bien   lee los porcentajes con el Claude Code oficial
+  bien   porcentajes: 37,61,84
+  bien   abajo a la derecha: 1580,719 324x255 en 0,31,1920,990
+  bien   abre en inglés
+  bien   ícono en la barra de menú: 1647 3 74 24
+  bien   no guarda nada de la sesión en sus archivos
+  memoria: 39 MB; CPU acumulada 0:00.58
+  CPU en reposo: 0.0 %
+== arrastrar
+  bien   se movió a 1280,519
+  bien   al reabrir vuelve al mismo lugar: 1280,519
+  bien   el clic derecho abre el menú
+  bien   tocar el ícono lo oculta
+  bien   y volver a tocarlo lo muestra
+  bien   el clic derecho en el ícono abre el menú
+== 04-barra-de-menu
+  bien   la tira está en la barra de menú: 1439,3 282x24
+  bien   sin el widget flotante
+  bien   tocarla abre el detalle
+== 06-ajustes
+  bien   abre los ajustes
+          Disposition: [enabled, allowed, notified] (0xb)
+  bien   queda para abrirse al iniciar sesión
+  bien   se pasa a español desde los ajustes
+== 03b-menu-en-espanol
+== 07-sin-conectar
+  bien   sin conectar
+tools/prueba-mac.sh: line 40:  5013 Alarm clock: 14         perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono
+  servicio de íconos colgado, lo reinicio
+tools/prueba-mac.sh: line 40:  5400 Alarm clock: 14         perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono
+tools/prueba-mac.sh: line 40:  7242 Alarm clock: 14         perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono
+  sin probar   Conectar abre el ingreso oficial de Claude en la Terminal (esta Mac de prueba no entrega íconos)
+== 08-sesion-vencida
+  bien   sesión vencida
+== 09-sin-dato
+  bien   el proveedor no da el dato
+  bien   no inventa porcentajes
+== 10-dato-viejo
+  bien   conserva el último dato, marcado como viejo
+  cortando        2 direcciones
+== 10b-sin-internet
+2026-12-23 03:49:34  Claude: SinInternet
+  bien   sin internet
+== 11-gpt-sin-conectar
+2026-12-23 03:49:39  Claude: Ok
+2026-12-23 03:49:39  Codex: SinConectar
+  bien   habla con el Codex oficial
+== sin Claude Code
+== 12-falta-claude-code
+  bien   avisa que falta Claude Code
+tools/prueba-mac.sh: line 40:  9391 Alarm clock: 14         perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono
+  servicio de íconos colgado, lo reinicio
+tools/prueba-mac.sh: line 40:  9779 Alarm clock: 14         perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono
+    ventana 3 1580 834 324 140
+tools/prueba-mac.sh: line 40: 13735 Alarm clock: 14         perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono
+  sin probar   el botón Instalar baja el Claude Code oficial (esta Mac de prueba no entrega íconos)
+tools/prueba-mac.sh: line 40: 14017 Alarm clock: 14         perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono
+  sin probar   y el widget lo encuentra solo, sin reiniciar (esta Mac de prueba no entrega íconos)
+== primera apertura de una descarga (lo que ve quien la baja)
+tools/prueba-mac.sh: line 112:  9121 Terminated: 15          ( cd "$mock" && MODE=$2 PORT=$puerto exec node proxy.js > "$tmp/srv.txt" 2>&1 )
+  protección: assessments enabled
+  /Applications/Uso IA.app: rejected
+  bien   macOS la frena hasta que la persona la autorice
+tools/prueba-mac.sh: line 22: 14729 Terminated: 15          open -a "$app" > /dev/null 2>&1
+FALLAS: 0

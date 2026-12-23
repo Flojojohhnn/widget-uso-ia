@@ -1,0 +1,72 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+arm64
+2.1.357 (Claude Code)
+== instalar
+Applications
+Uso IA.app
+  bien   la app está íntegra
+x86_64 arm64
+1.1M	/Applications/Uso IA.app
+  descarga: 0.53802 MB
+== 01-flotante
+2026-12-23 04:24:39  Claude: Ok
+  bien   lee los porcentajes con el Claude Code oficial
+  bien   porcentajes: 37,61,84
+  bien   abajo a la derecha: 684,435 324x255 en 0,25,1024,706
+  bien   abre en inglés
+  bien   ícono en la barra de menú: 729 0 72 24
+  bien   no guarda nada de la sesión en sus archivos
+  memoria: 54 MB; CPU acumulada 0:00.31
+  CPU en reposo: 0.0 %
+== arrastrar
+  bien   se movió a 384,235
+  bien   al reabrir vuelve al mismo lugar: 384,235
+  bien   el clic derecho abre el menú
+  bien   tocar el ícono lo oculta
+  bien   y volver a tocarlo lo muestra
+  bien   el clic derecho en el ícono abre el menú
+== 04-barra-de-menu
+  bien   la tira está en la barra de menú: 521,0 280x24
+  bien   sin el widget flotante
+  bien   tocarla abre el detalle
+== 06-ajustes
+  bien   abre los ajustes
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+  bien   queda para abrirse al iniciar sesión
+  bien   se pasa a español desde los ajustes
+== 03b-menu-en-espanol
+== 07-sin-conectar
+  bien   sin conectar
+  bien   Conectar abre el ingreso oficial de Claude en la Terminal
+== 08-sesion-vencida
+  bien   sesión vencida
+== 09-sin-dato
+  bien   el proveedor no da el dato
+  bien   no inventa porcentajes
+== 10-dato-viejo
+  bien   conserva el último dato, marcado como viejo
+  cortando        2 direcciones
+== 10b-sin-internet
+2026-12-23 04:26:22  Claude: SinInternet
+  bien   sin internet
+== 11-gpt-sin-conectar
+2026-12-23 04:26:27  Claude: Ok
+2026-12-23 04:26:27  Codex: SinConectar
+  bien   habla con el Codex oficial
+== sin Claude Code
+== 12-falta-claude-code
+  bien   avisa que falta Claude Code
+    ventana 25 752 0 49 24
+    ventana 8 382 131 260 260
+    ventana 3 684 553 324 140
+  bien   el botón Instalar baja el Claude Code oficial
+  bien   y el widget lo encuentra solo, sin reiniciar
+== primera apertura de una descarga (lo que ve quien la baja)
+tools/prueba-mac.sh: line 112:  3877 Terminated: 15          ( cd "$mock" && MODE=$2 PORT=$puerto exec node proxy.js > "$tmp/srv.txt" 2>&1 )
+  protección: assessments enabled
+  /Applications/Uso IA.app: rejected
+  bien   macOS la frena hasta que la persona la autorice
+tools/prueba-mac.sh: line 22:  4704 Terminated: 15          open -a "$app" > /dev/null 2>&1
+FALLAS: 0
