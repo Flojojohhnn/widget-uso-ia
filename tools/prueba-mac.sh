@@ -1,0 +1,98 @@
+#!/bin/bash
+# Instala el widget en una Mac de prueba, lo abre en cada situación y saca capturas.
+# Usa el Claude Code oficial con una sesión FALSA contra el servidor de prueba local. Uso: prueba-mac.sh <dmg> <salida>
+dmg="$1"; mkdir -p "$2"; salida="$(cd "$2" && pwd)"; aqui="$(cd "$(dirname "$0")" && pwd)"; mock="$aqui/mock"
+app="/Applications/Uso IA.app"; datos="$HOME/Library/Application Support/UsoIA"; tmp="$(mktemp -d)"; fallas=0; puerto=8900; srv=
+swiftc -O "$aqui/raton.swift" -o "$tmp/raton" || exit 1
+raton() { "$tmp/raton" "$@"; }
+ver() { if [ "$1" = 0 ]; then echo "  bien   $2"; else fallas=$((fallas+1)); echo "  FALLA  $2"; fi; }
+foto() { screencapture -x "$salida/$1.png" 2>/dev/null || echo "  (sin captura $1)"; }
+registro() { cat "$datos/registro.txt" 2>/dev/null; }
+marco() { raton marcos "Uso IA" | awk '$1 != 25 && $4 > 250 {print $2,$3,$4,$5; exit}'; }
+item() { raton marcos "Uso IA" | awk '$1 == 25 {print $2,$3,$4,$5; exit}'; }
+cerrar() { pkill -x UsoIA; for _ in 1 2 3 4 5 6; do pgrep -x UsoIA >/dev/null || return; sleep 0.5; done; pkill -9 -x UsoIA; }
+sesion() { mkdir -p "$1"; [ "$2" = si ] && printf '{"claudeAiOauth":{"accessToken":"falso","refreshToken":"falso","expiresAt":%s000,"scopes":["user:inference","user:profile"],"subscriptionType":"pro","rateLimitTier":"default_claude_ai"}}' $(($(date +%s)+28800)) > "$1/.credentials.json"; }
+# escena <nombre> <modo del servidor> <config> [sesión si|no] [conservar datos si|no] [argumento]
+escena() {
+  echo "== $1"; cerrar; [ -n "$srv" ] && kill "$srv" 2>/dev/null
+  [ "$5" = si ] || rm -rf "$datos"; mkdir -p "$datos"
+  cfg="$tmp/claude-$1"; sesion "$cfg" "${4:-si}"
+  [ -n "$3" ] && printf '%s' "$3" > "$datos/config.json"
+  puerto=$((puerto+1)); (cd "$mock" && MODE=$2 PORT=$puerto exec node proxy.js >"$tmp/srv.txt" 2>&1) & srv=$!; sleep 1
+  open --env CLAUDE_CONFIG_DIR="$cfg" --env HTTPS_PROXY="$proxy$([ -n "$proxy" ] && echo $puerto)" --env NODE_EXTRA_CA_CERTS="$mock/ca.crt" -a "$app" ${6:+--args "$6"}
+  for _ in $(seq 1 "${seg:-40}"); do sleep 0.7; [ -s "$datos/registro.txt" ] && break; done; sleep 2; foto "$1"
+}
+proxy=http://127.0.0.1:
+base='"gpt":false'
+sw_vers; uname -m; claude --version
+
+echo "== instalar"
+hdiutil attach -nobrowse -quiet "$dmg"; ls "/Volumes/Uso IA"; ditto "/Volumes/Uso IA/Uso IA.app" "$app"; hdiutil detach -quiet "/Volumes/Uso IA"
+codesign --verify --deep --strict "$app"; ver $? "la app está íntegra"
+lipo -archs "$app/Contents/MacOS/UsoIA"; du -sh "$app"; ls -l "$dmg" | awk '{print "  descarga: " $5/1048576 " MB"}'
+
+escena 01-flotante ok "{$base}"
+registro; registro | grep -q 'Claude: Ok'; ver $? 'lee los porcentajes con el Claude Code oficial'
+u=$(python3 -c 'import json,sys; print(",".join(str(int(m["usado"])) for m in json.load(open(sys.argv[1]))["claude"]["medidores"]))' "$datos/ultimo-dato.json"); [ "$u" = 37,61,84 ]; ver $? "porcentajes: $u"
+read -r x y w h <<<"$(marco)"; read -r l t r b <<<"$(raton pantalla)"
+[ "$((x+w))" = "$((r-16))" ] && [ "$((y+h))" = "$((b-16))" ]; ver $? "abajo a la derecha: $x,$y ${w}x$h en $l,$t,$r,$b"
+[ -n "$(item)" ]; ver $? "ícono en la barra de menú: $(item)"
+! grep -rqE 'falso|accessToken|Bearer' "$datos"; ver $? 'no guarda nada de la sesión en sus archivos'
+sleep 10; ps -o rss=,time= -p "$(pgrep -x UsoIA)" | awk '{print "  memoria: " int($1/1024) " MB; CPU acumulada " $2}'
+top -l 2 -s 10 -pid "$(pgrep -x UsoIA)" -stats cpu | tail -1 | awk '{print "  CPU en reposo: " $1 " %"}'
+
+echo "== arrastrar"
+raton arrastrar $((x+60)) $((y+70)) $((x-240)) $((y-130)); sleep 1; read -r x2 y2 _ _ <<<"$(marco)"
+[ "$x2" -lt "$((x-200))" ] && [ "$y2" -lt "$((y-80))" ]; ver $? "se movió a $x2,$y2"; foto 02-movido
+cerrar; open --env CLAUDE_CONFIG_DIR="$cfg" --env HTTPS_PROXY="$proxy$puerto" --env NODE_EXTRA_CA_CERTS="$mock/ca.crt" -a "$app"; sleep 4
+read -r x3 y3 _ _ <<<"$(marco)"; [ "${x3:-0}" -ge "$((x2-3))" ] && [ "${x3:-0}" -le "$((x2+3))" ] && [ "${y3:-0}" -ge "$((y2-3))" ] && [ "${y3:-0}" -le "$((y2+3))" ]; ver $? "al reabrir vuelve al mismo lugar: $x3,$y3"
+raton derecho $((x3+60)) $((y3+70)); sleep 1; foto 03-menu; osascript -e 'tell application "System Events" to key code 53' 2>/dev/null; sleep 1
+read -r ix iy iw ih <<<"$(item)"; raton tocar $((ix+iw/2)) $((iy+ih/2)); sleep 1; [ -z "$(marco)" ]; ver $? 'tocar el ícono lo oculta'
+raton tocar $((ix+iw/2)) $((iy+ih/2)); sleep 1; [ -n "$(marco)" ]; ver $? 'y volver a tocarlo lo muestra'
+
+escena 04-barra-de-menu ok "{$base,\"enBarra\":true}"
+read -r ix iy iw ih <<<"$(item)"; [ "${iw:-0}" -gt 100 ] && [ "$iy" -lt 10 ]; ver $? "la tira está en la barra de menú: $ix,$iy ${iw}x$ih"
+[ -z "$(marco)" ]; ver $? 'sin el widget flotante'
+raton tocar $((ix+iw/2)) $((iy+ih/2)); sleep 2; [ -n "$(marco)" ]; ver $? 'tocarla abre el detalle'; foto 05-barra-detalle
+
+escena 06-ajustes ok "{$base,\"rincon\":\"arriba-izquierda\"}" si no --ajustes
+raton marcos "Uso IA" | awk '$4 == 500 {e=1} END {exit !e}'; ver $? 'abre los ajustes'
+read -r ax ay aw ah <<<"$(raton marcos "Uso IA" | awk '$4 == 500 {print $2,$3,$4,$5; exit}')"
+raton tocar $((ax+aw-41)) $((ay+ah-42)); sleep 4; foto 06b-abrir-al-iniciar
+sfltool dumpbtm 2>/dev/null | grep -qi 'uso-ia'; ver $? 'queda para abrirse al iniciar sesión'
+sudo -n sfltool dumpbtm 2>/dev/null | grep -i -A3 -B8 'uso-ia' | grep -iE 'disposition|name' | head -4
+
+escena 07-sin-conectar ok "{$base}" no
+registro | grep -q SinConectar; ver $? 'sin conectar'
+read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 8; foto 07b-tocar-conectar
+pgrep -fl 'auth login --claudeai' >/dev/null; ver $? 'Conectar abre el ingreso oficial de Claude en la Terminal'
+pkill -f 'auth login --claudeai'; sleep 3; pkill -x Safari; pkill -x Terminal; pkill -f 'Google Chrome'
+escena 08-sesion-vencida 401 "{$base,\"tuvoClaude\":true}"; registro | grep -q Vencido; ver $? 'sesión vencida'
+escena 09-sin-dato 429 "{$base}"; registro | grep -q NoDisponible; ver $? 'el proveedor no da el dato'
+! grep -q usado "$datos/ultimo-dato.json" 2>/dev/null; ver $? 'no inventa porcentajes'
+
+cerrar; rm -rf "$datos"; mkdir -p "$datos"; f() { date -u -v"$1" +%Y-%m-%dT%H:%M:%SZ; }
+printf '{"claude":{"plan":"Pro","tomado":"%s","medidores":[{"id":"session","nombre":"Sesión de 5 horas","corto":"5 h","usado":72,"reinicio":"%s"},{"id":"weekly_all","nombre":"Semana","corto":"Sem","usado":93,"reinicio":"%s"}]},"codex":null}' "$(f -50M)" "$(f -5M)" "$(f +30H)" > "$datos/ultimo-dato.json"
+escena 10-dato-viejo 429 "{$base}" si si; grep -q '"usado":93' "$datos/ultimo-dato.json"; ver $? 'conserva el último dato, marcado como viejo'
+echo '127.0.0.1 api.anthropic.com' | sudo tee -a /etc/hosts >/dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; proxy=
+seg=60 escena 10b-sin-internet ok "{$base,\"fondo\":0.76}"; registro | grep -q SinInternet; ver $? 'sin internet'
+sudo sed -i '' '/127.0.0.1 api.anthropic.com/d' /etc/hosts; sudo dscacheutil -flushcache; proxy=http://127.0.0.1:
+seg=60 escena 11-gpt-sin-conectar ok '{"gpt":true,"escala":1.25}'; sleep 4; registro; registro | grep -q 'Codex: SinConectar'; ver $? 'habla con el Codex oficial'
+
+echo "== sin Claude Code"
+c="$(command -v claude)"; mv "$c" "$c.x"; proxy=
+seg=60 escena 12-falta-claude-code ok "{$base}" no; registro | grep -q NoInstalado; ver $? 'avisa que falta Claude Code'
+read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 2; foto 13-instalar-pregunta
+osascript -e 'tell application "System Events" to keystroke return'
+for _ in $(seq 1 45); do sleep 2; [ -x "$HOME/.local/bin/claude" ] && break; done; sleep 10; foto 14-instalador-oficial
+[ -x "$HOME/.local/bin/claude" ]; ver $? 'el botón Instalar baja el Claude Code oficial'
+registro | grep -q SinConectar; ver $? 'y el widget lo encuentra solo, sin reiniciar'
+mv "$c.x" "$c"; pkill -x Terminal
+
+echo "== primera apertura de una descarga (lo que ve quien la baja)"
+cerrar; kill "$srv" 2>/dev/null; rm -rf "$datos"
+xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$app"
+spctl --assess --type execute -vv "$app" 2>&1 | sed 's/^/  /'
+open -a "$app" 2>&1 | sed 's/^/  /' & sleep 10; foto 15-aviso-de-apple
+pgrep -x UsoIA >/dev/null && echo "  se abrió sin aviso" || echo "  macOS la frenó y muestra el aviso"
+echo "FALLAS: $fallas"; exit $fallas

@@ -1,0 +1,54 @@
+name: Construir y probar en Mac
+on:
+  push:
+    branches: [main, version-mac]
+    paths: ['mac/**', 'tools/mock/**', 'tools/prueba-mac.sh', 'tools/raton.swift', '.github/workflows/construir-mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  nucleo:
+    # Linux gasta diez veces menos que una Mac: si la lectura de datos falla, ni se prende la Mac.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar la lectura de datos
+        run: swift run --package-path mac Pruebas
+  mac:
+    needs: nucleo
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar y empaquetar
+        run: bash mac/empaquetar.sh
+      - name: Probar la lectura de datos
+        run: swift run --package-path mac Pruebas
+      - name: Programas oficiales para la prueba completa
+        run: npm install -g @anthropic-ai/claude-code @openai/codex
+      - name: Certificados de prueba
+        working-directory: tools/mock
+        run: bash certificados.sh
+      - name: Probar el widget instalado
+        id: prueba
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          bash tools/prueba-mac.sh mac/dist/UsoIA-Mac.dmg mac/dist/capturas 2>&1 | tee mac/dist/prueba.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-${{ matrix.os }}
+          path: mac/dist
+          retention-days: 5
+      - name: Avisar si falló alguna prueba
+        if: steps.prueba.outcome == 'failure'
+        run: exit 1
