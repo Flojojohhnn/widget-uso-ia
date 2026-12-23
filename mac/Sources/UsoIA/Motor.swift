@@ -18,7 +18,7 @@ final class Motor: ObservableObject {
     private var reloj: Timer?, ultimoIntento = Date.distantPast, otraVez = false, yaProbeCodex = false
 
     init(_ c: Config) {
-        config = c
+        config = c; Idioma.ingles = c.ingles
         (claude, codex) = Config.cargarUltimo()
         fClaude.tuvoSesion = c.tuvoClaude; fCodex.tuvoSesion = c.tuvoCodex
         // Carpeta propia: así Claude Code no mira ningún proyecto.
@@ -69,6 +69,12 @@ final class Motor: ObservableObject {
 
     func avisar() { objectWillChange.send(); alCambiar.forEach { $0() } }
 
+    /// Todo lo que está a la vista se vuelve a escribir en el momento.
+    func cambiarIdioma(ingles: Bool) {
+        config.ingles = ingles; Idioma.ingles = ingles
+        config.guardar(); avisar()
+    }
+
     /// Actualización a mano: no más de una cada 15 segundos.
     func refrescarAMano() { if Date().timeIntervalSince(ultimoIntento) >= 15 { refrescar() } }
 
@@ -105,13 +111,14 @@ final class Motor: ObservableObject {
 
     func entrar(claude c: Bool) {
         guard let exe = c ? fClaude.ubicar() : fCodex.ubicar() else { instalar(claude: c); return }
-        enTerminal("Entrar con tu cuenta", Motor.comillas(exe) + (c ? " auth login --claudeai" : " login"))
+        enTerminal(T("Sign in with your account", "Entrar con tu cuenta"), Motor.comillas(exe) + (c ? " auth login --claudeai" : " login"))
     }
 
     private func instalar(claude c: Bool) {
-        let prog = c ? "Claude Code" : "Codex", sitio = c ? "claude.ai" : "chatgpt.com"
-        guard Pregunta.hacer("Instalar " + prog, "\(prog) es el programa oficial de \(c ? "Anthropic" : "OpenAI") que le da el dato al widget.\n\nSe va a abrir la Terminal, que lo descarga e instala desde \(sitio).", si: "Instalar", no: "Ahora no") else { return }
-        enTerminal("Instalar " + prog, c ? "curl -fsSL https://claude.ai/install.sh | bash" : "curl -fsSL https://chatgpt.com/codex/install.sh | sh")
+        let prog = c ? "Claude Code" : "Codex", sitio = c ? "claude.ai" : "chatgpt.com", quien = c ? "Anthropic" : "OpenAI"
+        guard Pregunta.hacer(T("Install ", "Instalar ") + prog, T("\(prog) is \(quien)'s official app, and it gives the widget its data.\n\nTerminal will open to download and install it from \(sitio).",
+            "\(prog) es el programa oficial de \(quien) que le da el dato al widget.\n\nSe va a abrir la Terminal, que lo descarga e instala desde \(sitio)."), si: T("Install", "Instalar"), no: T("Not now", "Ahora no")) else { return }
+        enTerminal(T("Install ", "Instalar ") + prog, c ? "curl -fsSL https://claude.ai/install.sh | bash" : "curl -fsSL https://chatgpt.com/codex/install.sh | sh")
     }
 
     private static func comillas(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
@@ -122,7 +129,7 @@ final class Motor: ObservableObject {
         let guion = Config.trabajo.appendingPathComponent("abrir.command"), marca = Config.trabajo.appendingPathComponent("abrir.pid")
         var t = "#!/bin/bash\necho $$ > \(Motor.comillas(marca.path))\nunset \(Procesos.clavesDeApi.joined(separator: " "))\n"
         if let d = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"], !d.isEmpty { t += "export CLAUDE_CONFIG_DIR=\(Motor.comillas(d))\n" }
-        t += "cd \"$HOME\"; clear; echo \(Motor.comillas("Uso IA: " + titulo)); echo\n\(orden)\necho; echo 'Ya podés cerrar esta ventana y volver al widget.'\n"
+        t += "cd \"$HOME\"; clear; echo \(Motor.comillas("Uso IA: " + titulo)); echo\n\(orden)\necho; echo \(Motor.comillas(T("You can close this window now and go back to the widget.", "Ya podés cerrar esta ventana para volver al widget.")))\n"
         try? FileManager.default.removeItem(at: marca)
         guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal"),
               (try? Data(t.utf8).write(to: guion, options: .atomic)) != nil,
@@ -148,7 +155,7 @@ final class Motor: ObservableObject {
 
     private func noAbrio() {
         Registro.anotar("No pude abrir la Terminal")
-        _ = Pregunta.hacer("No pude abrir la Terminal", "Probá de nuevo.", si: "Entendido", no: nil)
+        _ = Pregunta.hacer(T("I couldn't open Terminal", "No pude abrir la Terminal"), T("Please try again.", "Probá de nuevo."), si: T("OK", "Entendido"), no: nil)
     }
 }
 

@@ -80,19 +80,19 @@ struct Tarjeta: View {
             Spacer(minLength: 0)
             if claude {
                 HStack(spacing: 0) {
-                    Icono(simbolo: "arrow.clockwise", nombre: "Actualizar ahora", e: e, accion: motor.refrescarAMano)
-                    Icono(simbolo: "gearshape", nombre: "Ajustes", e: e, accion: ajustes)
-                    if let o = ocultar { Icono(simbolo: "xmark", nombre: "Ocultar (queda el ícono en la barra de menú)", e: e, accion: o) }
+                    Icono(simbolo: "arrow.clockwise", nombre: T("Refresh now", "Actualizar ahora"), e: e, accion: motor.refrescarAMano)
+                    Icono(simbolo: "gearshape", nombre: T("Settings", "Ajustes"), e: e, accion: ajustes)
+                    if let o = ocultar { Icono(simbolo: "xmark", nombre: T("Hide (the icon stays in the menu bar)", "Ocultar (queda el ícono en la barra de menú)"), e: e, accion: o) }
                 }.padding(.vertical, -3 * e).padding(.trailing, -6 * e)
             }
         }
         if l.hayDatos {
             ForEach(Array(l.medidores.enumerated()), id: \.offset) { _, m in fila(l, m) }
             let avisa = (l.estado != .ok && l.estado != .cargando) || l.viejo(ahora, motor.config.intervalo)
-            t(Mensajes.pie(l, ahora, motor.config.intervalo) + (motor.leyendo ? "  ·  consultando…" : ""), 11, avisa ? Estilo.poco : Estilo.tenue).padding(.top, 10 * e)
+            t(Mensajes.pie(l, ahora, motor.config.intervalo) + (motor.leyendo ? T("  ·  checking…", "  ·  consultando…") : ""), 11, avisa ? Estilo.poco : Estilo.tenue).padding(.top, 10 * e)
         } else {
             let cargando = l.estado == .cargando || l.estado == .ok
-            t(motor.esperando ? "Terminá en la Terminal que se abrió" : Mensajes.titulo(cargando ? .cargando : l.estado, claude: claude), 13, cargando ? Estilo.suave : Estilo.texto, !cargando).padding(.top, 9 * e)
+            t(motor.esperando ? T("Finish in the Terminal window that opened", "Terminá en la Terminal que se abrió") : Mensajes.titulo(cargando ? .cargando : l.estado, claude: claude), 13, cargando ? Estilo.suave : Estilo.texto, !cargando).padding(.top, 9 * e)
             if !cargando && !motor.esperando {
                 t(Mensajes.detalle(l.estado, claude: claude), 12, Estilo.suave).fixedSize(horizontal: false, vertical: true).padding(.top, 3 * e)
                 if let b = Mensajes.boton(l.estado) {
@@ -104,20 +104,22 @@ struct Tarjeta: View {
 
     private func fila(_ l: Lectura, _ m: Medidor) -> some View {
         let renovado = m.renovado(ahora), dudoso = renovado || l.viejo(ahora, motor.config.intervalo), libre = motor.config.libre
-        let v = Medidas.mostrar(m, libre: libre)
+        let v = Medidas.mostrar(m, libre: libre), sinDato = T("no data", "sin dato"), resto = Mensajes.resto(libre)
         return VStack(alignment: .leading, spacing: 5 * e) {
             HStack(alignment: .firstTextBaseline, spacing: 5 * e) {
                 t(m.nombre, 12.5, Estilo.suave).lineLimit(1)
                 Spacer(minLength: 8 * e)
-                if !renovado { t(libre ? "queda" : "usado", 11.5, Estilo.tenue) }
-                t(renovado ? "sin dato" : "\(v) %", renovado ? 12.5 : 16, dudoso ? Estilo.apagado : Estilo.texto, true).monospacedDigit()
+                // "queda 63 %" en español, "63% left" en inglés.
+                if !renovado && !Idioma.ingles { t(resto, 11.5, Estilo.tenue) }
+                t(renovado ? sinDato : "\(v)" + T("%", " %"), renovado ? 12.5 : 16, dudoso ? Estilo.apagado : Estilo.texto, true).monospacedDigit()
+                if !renovado && Idioma.ingles { t(resto, 11.5, Estilo.tenue) }
             }
             Barra(pct: renovado ? 0 : v, color: dudoso ? Estilo.apagado : Estilo.segun(m), alto: 8 * e)
             t(Mensajes.renovacion(m, ahora), 11, Estilo.tenue)
         }
         .padding(.top, 11 * e)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(m.nombre + ": " + (renovado ? "sin dato" : (libre ? "queda " : "usado ") + "\(v) %") + ". " + Mensajes.renovacion(m, ahora))
+        .accessibilityLabel(m.nombre + ": " + (renovado ? sinDato : Mensajes.porcentaje(v, libre: libre)) + ". " + Mensajes.renovacion(m, ahora))
     }
 }
 

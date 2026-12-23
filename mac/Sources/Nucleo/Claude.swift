@@ -108,12 +108,13 @@ public final class FuenteClaude {
     }
 
     static func crear(_ tipo: String, _ grupo: String?, _ alcance: String?, _ usado: Double, _ reinicio: Date?) -> Medidor {
-        let n: String, c: String
-        if tipo == "session" || (grupo == "session" && alcance == nil) { n = "Sesión de 5 horas"; c = "5 h" }
-        else if let a = alcance { n = (grupo == "session" ? "Sesión, " : "Semana, ") + a; c = a }
-        else if tipo == "weekly_all" || grupo == "weekly" { n = "Semana"; c = "Sem" }
-        else { n = tipo.isEmpty ? "Límite" : tipo.replacingOccurrences(of: "_", with: " "); c = n }
-        return Medidor(id: tipo + (alcance.map { ":" + $0 } ?? ""), nombre: n, corto: c, usado: Medidas.limitar(usado), reinicio: reinicio)
+        let n: Nombres
+        if tipo == "session" || (grupo == "session" && alcance == nil) { n = ("5-hour session", "Sesión de 5 horas", "5 h", "5 h") }
+        else if let a = alcance { n = grupo == "session" ? ("Session, " + a, "Sesión, " + a, a, a) : ("Week, " + a, "Semana, " + a, a, a) }
+        else if tipo == "weekly_all" || grupo == "weekly" { n = ("Week", "Semana", "Wk", "Sem") }
+        else if tipo.isEmpty { n = ("Limit", "Límite", "Limit", "Límite") }
+        else { let t = tipo.replacingOccurrences(of: "_", with: " "); n = (t, t, t, t) }
+        return Medidor(id: tipo + (alcance.map { ":" + $0 } ?? ""), n, usado: Medidas.limitar(usado), reinicio: reinicio)
     }
 
     static func desdeTexto(_ t: String, _ ahora: Date) -> [Medidor] {

@@ -43,6 +43,7 @@ final class App: NSObject, NSApplicationDelegate {
         item.button?.setAccessibilityLabel(Tira.resumen(motor))
         if !motor.config.enBarra && querido { panel.dibujar(); if !panel.isVisible { panel.orderFrontRegardless() } } else { panel.orderOut(nil) }
         if detalle.isShown { ponerDetalle() }
+        ventanaAjustes?.title = "Uso IA: " + T("settings", "ajustes")
         if let v = ventanaAjustes, let h = vistaAjustes, v.isVisible {
             DispatchQueue.main.async {
                 let t = h.fittingSize
@@ -73,17 +74,22 @@ final class App: NSObject, NSApplicationDelegate {
     private func menu() -> NSMenu {
         let m = NSMenu(), c = motor.config
         func cambiar(_ f: @escaping () -> Void) -> () -> Void { { [weak self] in f(); c.guardar(); self?.mostrar(true) } }
-        m.addItem(Opcion("Actualizar ahora") { [weak self] in self?.motor.refrescarAMano() })
-        if !c.enBarra { m.addItem(Opcion(panel.isVisible ? "Ocultar" : "Mostrar") { [weak self] in guard let s = self else { return }; s.mostrar(!s.panel.isVisible) }) }
+        m.addItem(Opcion(T("Refresh now", "Actualizar ahora")) { [weak self] in self?.motor.refrescarAMano() })
+        if !c.enBarra { m.addItem(Opcion(panel.isVisible ? T("Hide", "Ocultar") : T("Show", "Mostrar")) { [weak self] in guard let s = self else { return }; s.mostrar(!s.panel.isVisible) }) }
         m.addItem(.separator())
-        m.addItem(Opcion("Flotando en el escritorio", marcada: !c.enBarra, cambiar { c.enBarra = false }))
-        m.addItem(Opcion("En la barra de menú", marcada: c.enBarra, cambiar { c.enBarra = true }))
+        m.addItem(Opcion(T("Floating on the desktop", "Flotando en el escritorio"), marcada: !c.enBarra, cambiar { c.enBarra = false }))
+        m.addItem(Opcion(T("In the menu bar", "En la barra de menú"), marcada: c.enBarra, cambiar { c.enBarra = true }))
         m.addItem(.separator())
-        m.addItem(Opcion("Mostrar lo que queda", marcada: c.libre, cambiar { c.libre = true }))
-        m.addItem(Opcion("Mostrar lo usado", marcada: !c.libre, cambiar { c.libre = false }))
+        m.addItem(Opcion(T("Show what's left", "Mostrar lo que queda"), marcada: c.libre, cambiar { c.libre = true }))
+        m.addItem(Opcion(T("Show what's used", "Mostrar lo usado"), marcada: !c.libre, cambiar { c.libre = false }))
         m.addItem(.separator())
-        m.addItem(Opcion("Ajustes…") { [weak self] in self?.abrirAjustes() })
-        m.addItem(Opcion("Salir") { NSApp.terminate(nil) })
+        m.addItem(Opcion(T("Settings…", "Ajustes…")) { [weak self] in self?.abrirAjustes() })
+        m.addItem(.separator())
+        // Cada idioma con su propio nombre, para encontrarlo aunque no se entienda el resto.
+        m.addItem(Opcion("English", marcada: c.ingles) { [weak self] in self?.motor.cambiarIdioma(ingles: true) })
+        m.addItem(Opcion("Español", marcada: !c.ingles) { [weak self] in self?.motor.cambiarIdioma(ingles: false) })
+        m.addItem(.separator())
+        m.addItem(Opcion(T("Exit", "Salir")) { NSApp.terminate(nil) })
         return m
     }
 
@@ -92,9 +98,9 @@ final class App: NSObject, NSApplicationDelegate {
         if ventanaAjustes == nil {
             let h = NSHostingView(rootView: Ajustes(motor: motor, aplicar: { [weak self] in self?.querido = true; self?.dibujar() }))
             let v = NSWindow(contentRect: NSRect(origin: .zero, size: h.fittingSize), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-            v.title = "Uso IA: ajustes"; v.isReleasedWhenClosed = false; v.appearance = NSAppearance(named: .darkAqua)
+            v.isReleasedWhenClosed = false; v.appearance = NSAppearance(named: .darkAqua)
             v.backgroundColor = NSColor(Estilo.fondo); v.titlebarAppearsTransparent = true
-            v.contentView = h; v.center(); ventanaAjustes = v; vistaAjustes = h
+            v.contentView = h; v.center(); v.title = "Uso IA: " + T("settings", "ajustes"); ventanaAjustes = v; vistaAjustes = h
         }
         NSApp.activate(ignoringOtherApps: true)
         ventanaAjustes?.makeKeyAndOrderFront(nil)

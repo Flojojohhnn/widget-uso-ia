@@ -79,20 +79,19 @@ public final class FuenteCodex {
         var l = Lectura(.noDisponible, plan: plan == "unknown" ? nil : FuenteClaude.mayuscula(plan))
         for k in ["primary", "secondary"] {
             guard let u = Json.numero(r, k, "usedPercent") else { continue }
-            let (n, c) = nombre(Json.numero(r, k, "windowDurationMins"))
-            l.medidores.append(Medidor(id: k, nombre: n, corto: c, usado: Medidas.limitar(u), reinicio: Json.numero(r, k, "resetsAt").map { Date(timeIntervalSince1970: $0) }))
+            l.medidores.append(Medidor(id: k, nombres(Json.numero(r, k, "windowDurationMins")), usado: Medidas.limitar(u), reinicio: Json.numero(r, k, "resetsAt").map { Date(timeIntervalSince1970: $0) }))
         }
         if !l.medidores.isEmpty { l.estado = .ok; l.tomadoEn = Date() }
         return l
     }
 
-    static func nombre(_ min: Double?) -> (String, String) {
-        guard let m = min.map({ Int($0) }) else { return ("Límite", "Lím") }
-        func r(_ x: Double) -> Int { Int((Double(m) / x).rounded()) }
-        if (10000...10160).contains(m) { return ("Semana", "Sem") }
-        if (40000...45000).contains(m) { return ("Mes", "Mes") }
-        if m >= 1440 { return ("Ventana de \(r(1440)) días", "\(r(1440)) d") }
-        if m >= 60 { return ("Sesión de \(r(60)) horas", "\(r(60)) h") }
-        return ("Ventana de \(m) min", "\(m) min")
+    static func nombres(_ min: Double?) -> Nombres {
+        guard let m = min.map({ Int($0) }) else { return ("Limit", "Límite", "Lim", "Lím") }
+        let d = Int((Double(m) / 1440).rounded()), h = Int((Double(m) / 60).rounded())
+        if (10000...10160).contains(m) { return ("Week", "Semana", "Wk", "Sem") }
+        if (40000...45000).contains(m) { return ("Month", "Mes", "Mo", "Mes") }
+        if m >= 1440 { return ("\(d)-day window", "Ventana de \(d) días", "\(d) d", "\(d) d") }
+        if m >= 60 { return ("\(h)-hour session", "Sesión de \(h) horas", "\(h) h", "\(h) h") }
+        return ("\(m)-min window", "Ventana de \(m) min", "\(m) min", "\(m) min")
     }
 }

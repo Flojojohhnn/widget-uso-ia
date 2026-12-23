@@ -1,13 +1,15 @@
 # Uso IA
 
-Widget personal para Windows 10 y 11, y para Mac, que muestra cuánto queda de la suscripción de Claude (sesión de 5 horas y semana) y, si se quiere, del plan de ChatGPT según Codex. Flota en el rincón que elijas o se apoya sobre la barra de tareas (en Mac, va en la barra de menú).
+Widget personal para Windows 10 y 11 que muestra cuánto queda de la suscripción de Claude (sesión de 5 horas y semana) y, si se quiere, del plan de ChatGPT según Codex. Flota en el rincón que elijas o se apoya sobre la barra de tareas.
+
+También hay versión para Mac: flota en el escritorio o va en la barra de menú.
 
 Proyecto personal, sin relación con Anthropic ni con OpenAI.
 
 ## Descargar
 
 - **Windows 10 y 11:** `UsoIA-Instalador.exe`, en la rama [`resultado-windows-2025`](../../tree/resultado-windows-2025).
-- **Mac con macOS 13 o posterior, chip Apple o Intel:** `UsoIA-Mac.dmg`, en la rama [`resultado-mac`](../../tree/resultado-mac). Los pasos están en [Instalar en Mac](docs/instalar-en-mac.md).
+- **Mac con macOS 13 o posterior, chip Apple o Intel:** `UsoIA-Mac.dmg`, en la rama [`resultado-mac`](../../tree/resultado-mac). Los pasos están en [Instalar en Mac](docs/instalar-en-mac.md) ([in English](docs/install-on-mac.md)).
 
 ## De dónde sale el dato
 

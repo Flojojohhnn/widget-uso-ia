@@ -10,6 +10,7 @@ final class Config {
 
     var enBarra = false, rincon = "abajo-derecha", dx = 16.0, dy = 16.0, pantalla: String?
     var libre = true, escala = 1.0, fondo = 0.96, siempreArriba = true, intervalo = 5
+    var ingles = true
     var gpt: Bool?, rutaClaude: String?, rutaCodex: String?, tuvoClaude = false, tuvoCodex = false
 
     static func cargar() -> Config {
@@ -25,7 +26,7 @@ final class Config {
         c.fondo = entre(Json.numero(o, "fondo") ?? c.fondo, 0.75, 1)
         c.siempreArriba = Json.logico(o, "siempreArriba") ?? c.siempreArriba
         c.intervalo = Int(entre(Json.numero(o, "intervalo") ?? 5, 3, 60))
-        c.gpt = Json.logico(o, "gpt")
+        c.gpt = Json.logico(o, "gpt"); c.ingles = Json.texto(o, "idioma") != "es"
         c.rutaClaude = Json.texto(o, "rutaClaude"); c.rutaCodex = Json.texto(o, "rutaCodex")
         c.tuvoClaude = Json.logico(o, "tuvoClaude") ?? false; c.tuvoCodex = Json.logico(o, "tuvoCodex") ?? false
         return c
@@ -33,7 +34,8 @@ final class Config {
 
     func guardar() {
         var o: [String: Any] = ["enBarra": enBarra, "rincon": rincon, "dx": dx, "dy": dy, "libre": libre, "escala": escala, "fondo": fondo,
-                                "siempreArriba": siempreArriba, "intervalo": intervalo, "tuvoClaude": tuvoClaude, "tuvoCodex": tuvoCodex]
+                                "siempreArriba": siempreArriba, "intervalo": intervalo, "tuvoClaude": tuvoClaude, "tuvoCodex": tuvoCodex,
+                                "idioma": ingles ? "en" : "es"]
         o["pantalla"] = pantalla; o["gpt"] = gpt; o["rutaClaude"] = rutaClaude; o["rutaCodex"] = rutaCodex
         Config.escribir(Config.archivo, o)
     }
@@ -63,16 +65,16 @@ final class Config {
     static func ponerAlIniciar(_ si: Bool) -> String? {
         let ruta = Bundle.main.bundlePath
         if si && (ruta.hasPrefix("/Volumes/") || ruta.contains("/AppTranslocation/")) {
-            return "Primero pasá Uso IA a la carpeta Aplicaciones y abrila desde ahí."
+            return T("First move Uso IA to the Applications folder and open it from there.", "Primero pasá Uso IA a la carpeta Aplicaciones y abrila desde ahí.")
         }
         do {
             if si { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch { Registro.anotar("No pude cambiar el inicio de sesión: \((error as NSError).code)") }
         if si && SMAppService.mainApp.status == .requiresApproval {
             SMAppService.openSystemSettingsLoginItems()
-            return "macOS pide que lo permitas vos: activá Uso IA en Ítems de inicio."
+            return T("macOS needs you to allow it: turn on Uso IA in Login Items.", "macOS pide que lo permitas vos: activá Uso IA en Ítems de inicio.")
         }
-        return si && !alIniciar ? "macOS no lo permitió. Podés agregar Uso IA a mano en Configuración del Sistema, General, Ítems de inicio." : nil
+        return si && !alIniciar ? T("macOS didn't allow it. You can add Uso IA by hand in System Settings, General, Login Items.", "macOS no lo permitió. Podés agregar Uso IA a mano en Configuración del Sistema, General, Ítems de inicio.") : nil
     }
 }
 

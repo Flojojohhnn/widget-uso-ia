@@ -73,7 +73,7 @@ enum Tira {
     static func resumen(_ m: Motor) -> String {
         let l = m.claude, ahora = Date()
         guard l.hayDatos else { return "Claude: " + Mensajes.titulo(l.estado == .ok ? .cargando : l.estado, claude: true) }
-        return "Claude " + (m.config.libre ? "queda" : "usado") + ": " + l.medidores.prefix(2).map { $0.corto + " " + ($0.renovado(ahora) ? "sin dato" : "\(Medidas.mostrar($0, libre: m.config.libre)) %") }.joined(separator: ", ")
+        return "Claude " + Mensajes.resto(m.config.libre) + ": " + l.medidores.prefix(2).map { $0.corto + " " + ($0.renovado(ahora) ? T("no data", "sin dato") : "\(Medidas.mostrar($0, libre: m.config.libre))%") }.joined(separator: ", ")
     }
 }
 

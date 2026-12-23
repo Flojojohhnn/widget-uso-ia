@@ -28,6 +28,7 @@ signal(SIGPIPE, SIG_IGN)
 if CommandLine.arguments.count > 2, CommandLine.arguments[1] == "leer" { leer(Array(CommandLine.arguments.dropFirst(2))); exit(0) }
 
 let ahora = fecha("2026-12-22T21:00:00Z")
+Idioma.ingles = false
 
 // Informe estructurado
 var (l, ses) = FuenteClaude.interpretar(linea("{\"limits\":["
@@ -93,6 +94,22 @@ let mza = TimeZone(identifier: "America/Argentina/Mendoza")!
 es("hoy 20:23", Fechas.cuando(fecha("2026-12-22T23:23:00Z"), ahora, mza), "hoy"); es("mañana 05:00", Fechas.cuando(fecha("2026-12-23T07:59:59Z"), ahora, mza), "mañana, redondeado")
 es("sáb 26 a las 01:59", Fechas.cuando(fecha("2026-12-26T04:59:00Z"), ahora, mza), "otro día")
 let ida = Lectura.deJson(Json.leer(Json.escribir(bueno.aJson()))); es(bueno.tomadoEn, ida.tomadoEn, "guardar y leer"); es(40, ida.medidores.first?.usado, "guardar y leer %")
+
+// Inglés: mismos datos, otros textos
+var hs = Lectura.deJson(Json.leer(Json.escribir(FuenteClaude.interpretar(linea("{\"limits\":[{\"kind\":\"session\",\"percent\":37},{\"kind\":\"weekly_all\",\"percent\":61},{\"kind\":\"weekly_scoped\",\"percent\":5,\"scope\":{\"model\":{\"display_name\":\"Fable\"}}}]}"), ahora).0.aJson())))
+func nombres() -> String { hs.medidores.map(\.nombre).joined(separator: "/") + "/" + (hs.medidores.dropFirst().first?.corto ?? "") }
+es("Sesión de 5 horas/Semana/Semana, Fable/Sem", nombres(), "nombres guardados, en español"); es("queda 63 %", Mensajes.porcentaje(63, libre: true), "porcentaje")
+Idioma.ingles = true; Fechas.doceHoras = { true }
+es("5-hour session/Week/Week, Fable/Wk", nombres(), "los mismos, en inglés"); es("63% left", Mensajes.porcentaje(63, libre: true), "percent")
+es("today at 8:23 PM", Fechas.cuando(fecha("2026-12-22T23:23:00Z"), ahora, mza), "today"); es("tomorrow at 5:00 AM", Fechas.cuando(fecha("2026-12-23T07:59:59Z"), ahora, mza), "tomorrow")
+es("yesterday at 12:05 AM", Fechas.cuando(fecha("2026-12-21T03:05:00Z"), ahora, mza), "yesterday"); es("Sat 26 at 1:59 AM", Fechas.cuando(fecha("2026-12-26T04:59:00Z"), ahora, mza), "weekday")
+Fechas.doceHoras = { false }; es("today at 20:23", Fechas.cuando(fecha("2026-12-22T23:23:00Z"), ahora, mza), "24 horas si la Mac lo usa")
+es("3 days 8 h", Fechas.falta(80 * 3600), "days"); es("1 day", Fechas.falta(86400), "day")
+for e in [Estado.cargando, .ok, .noInstalado, .sinConectar, .vencido, .sinInternet, .noDisponible, .sinSuscripcion, .error] { for c in [true, false] {
+    let t = { [Mensajes.titulo(e, claude: c), Mensajes.detalle(e, claude: c), Mensajes.boton(e) ?? ""] }
+    Idioma.ingles = true; let i = t(); Idioma.ingles = false; let k = t()
+    for n in 0..<3 { es(k[n].isEmpty, i[n].isEmpty || i[n] == k[n], "texto en los dos idiomas: \(e) \(n)") }
+} }
 
 // Procesos: salida grande sin trabarse, corte por tiempo y programa que no existe
 let env = ProcessInfo.processInfo.environment

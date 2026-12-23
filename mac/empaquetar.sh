@@ -12,7 +12,7 @@ cp Recursos/Info.plist "$app/Contents/Info.plist"; cp Recursos/UsoIA.icns "$app/
 codesign --force --sign - --identifier io.github.flojojohhnn.uso-ia --options runtime "$app"
 codesign --verify --deep --strict "$app"
 lipo -archs "$app/Contents/MacOS/UsoIA"
-ln -s /Applications dist/dmg/Aplicaciones
+ln -s /Applications dist/dmg/Applications
 hdiutil create -volname "Uso IA" -srcfolder dist/dmg -fs HFS+ -format UDZO -ov -quiet dist/UsoIA-Mac.dmg
 rm -rf dist/dmg
 (cd dist && shasum -a 256 UsoIA-Mac.dmg | tee sha256.txt)

@@ -1,9 +1,11 @@
 # Instalar Uso IA en Mac
 
+[In English](install-on-mac.md)
+
 Hace falta macOS 13 (Ventura) o posterior. Es la misma app para chip Apple (M1 en adelante) y para Intel.
 
 1. Bajá `UsoIA-Mac.dmg` de la rama [`resultado-mac`](../../../tree/resultado-mac).
-2. Abrilo y arrastrá **Uso IA** a **Aplicaciones**.
+2. Abrilo y arrastrá **Uso IA** a la carpeta **Applications** (Aplicaciones).
 3. Abrí **Uso IA** desde Aplicaciones. La primera vez, macOS la va a frenar con un aviso: es lo esperado (abajo está el porqué). Cerrá el aviso sin mandarla a la papelera.
 4. Entrá al menú Apple, **Configuración del Sistema**, **Privacidad y seguridad**, y bajá hasta **Seguridad**. Al lado del nombre de Uso IA tocá **Abrir de todos modos** (en algunas Mac dice **Abrir igualmente**), confirmá y poné la contraseña de tu Mac.
 
@@ -23,6 +25,7 @@ GPT aparece si tenés Codex con la sesión abierta. También se prende en Ajuste
 
 ## Usarlo
 
+- **Idioma:** abre en inglés. Para pasarlo a español, clic derecho sobre el widget y **Español**, o en Ajustes (**Settings**).
 - **Flotando:** se arrastra con el mouse a cualquier lugar.
 - **En la barra de menú:** se elige en Ajustes. Tocando los números se abre el detalle.
 - **Menú:** clic derecho sobre el widget o sobre el ícono de arriba.

@@ -36,6 +36,7 @@ registro; registro | grep -q 'Claude: Ok'; ver $? 'lee los porcentajes con el Cl
 u=$(python3 -c 'import json,sys; print(",".join(str(int(m["usado"])) for m in json.load(open(sys.argv[1]))["claude"]["medidores"]))' "$datos/ultimo-dato.json"); [ "$u" = 37,61,84 ]; ver $? "porcentajes: $u"
 read -r x y w h <<<"$(marco)"; read -r l t r b <<<"$(raton pantalla)"
 [ "$((x+w))" = "$((r-16))" ] && [ "$((y+h))" = "$((b-16))" ]; ver $? "abajo a la derecha: $x,$y ${w}x$h en $l,$t,$r,$b"
+grep -q '"idioma":"en"' "$datos/config.json"; ver $? 'abre en inglés'
 [ -n "$(item)" ]; ver $? "ícono en la barra de menú: $(item)"
 ! grep -rqE 'falso|accessToken|Bearer' "$datos"; ver $? 'no guarda nada de la sesión en sus archivos'
 sleep 10; ps -o rss=,time= -p "$(pgrep -x UsoIA)" | awk '{print "  memoria: " int($1/1024) " MB; CPU acumulada " $2}'
@@ -59,9 +60,10 @@ escena 06-ajustes ok "{$base,\"rincon\":\"arriba-izquierda\"}" si no --ajustes
 raton marcos "Uso IA" | awk '$4 == 500 {e=1} END {exit !e}'; ver $? 'abre los ajustes'
 read -r ax ay aw ah <<<"$(raton marcos "Uso IA" | awk '$4 == 500 {print $2,$3,$4,$5; exit}')"
 raton tocar $((ax+aw-41)) $((ay+ah-42)); sleep 4; foto 06b-abrir-al-iniciar
-sfltool dumpbtm 2>/dev/null | grep -qi 'uso-ia'; ver $? 'queda para abrirse al iniciar sesión'
-sudo -n sfltool dumpbtm 2>/dev/null | grep -i -A3 -B8 'uso-ia' | grep -iE 'disposition|name' | head -4
+sudo -n sfltool dumpbtm 2>/dev/null | grep -i -B8 -A3 'uso-ia' | grep -iE 'disposition' | sort -u | tee "$tmp/btm"; grep -q '\[enabled' "$tmp/btm"; ver $? 'queda para abrirse al iniciar sesión'
+raton tocar $((ax+aw-90)) $((ay+ah-118)); sleep 2; foto 06c-en-espanol; grep -q '"idioma":"es"' "$datos/config.json"; ver $? 'se pasa a español desde los ajustes'
 
+escena 03b-menu-en-espanol ok "{$base,\"idioma\":\"es\"}"; read -r x y w h <<<"$(marco)"; raton derecho $((x+60)) $((y+70)); sleep 1; foto 03b-menu-en-espanol
 escena 07-sin-conectar ok "{$base}" no
 registro | grep -q SinConectar; ver $? 'sin conectar'
 read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 8; foto 07b-tocar-conectar

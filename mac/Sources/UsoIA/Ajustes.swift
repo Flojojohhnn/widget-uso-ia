@@ -34,32 +34,33 @@ struct Ajustes: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            titulo("Cuentas")
+            titulo(T("Accounts", "Cuentas"))
             cuenta("Claude", motor.claude, claude: true)
-            cuenta("GPT, por Codex", motor.codex, claude: false)
+            cuenta(T("GPT, via Codex", "GPT, por Codex"), motor.codex, claude: false)
 
-            titulo("Dónde se ve")
-            fila("Lugar") { Opciones(["Flotando", "Barra de menú"], c.enBarra ? 1 : 0) { i in listo { c.enBarra = i == 1 } } }
+            titulo(T("Where it shows", "Dónde se ve"))
+            fila(T("Place", "Lugar")) { Opciones([T("Floating", "Flotando"), T("Menu bar", "Barra de menú")], c.enBarra ? 1 : 0) { i in listo { c.enBarra = i == 1 } } }
             if !c.enBarra {
                 let r = ["arriba-izquierda", "arriba-derecha", "abajo-izquierda", "abajo-derecha"]
-                fila("Rincón") {
-                    Opciones(["Arriba, izquierda", "Arriba, derecha", "Abajo, izquierda", "Abajo, derecha"], r.firstIndex(of: c.rincon) ?? 3, columnas: 2) { i in listo { c.rincon = r[i]; c.dx = 16; c.dy = 16 } }
+                fila(T("Corner", "Rincón")) {
+                    Opciones([T("Top left", "Arriba, izquierda"), T("Top right", "Arriba, derecha"), T("Bottom left", "Abajo, izquierda"), T("Bottom right", "Abajo, derecha")], r.firstIndex(of: c.rincon) ?? 3, columnas: 2) { i in listo { c.rincon = r[i]; c.dx = 16; c.dy = 16 } }
                 }
-                nota("También lo podés arrastrar con el mouse a donde quieras.")
-                llave("Siempre por encima", c.siempreArriba) { v in listo { c.siempreArriba = v } }
+                nota(T("You can also drag it anywhere with the mouse.", "También lo podés arrastrar con el mouse a donde quieras."))
+                llave(T("Always on top", "Siempre por encima"), c.siempreArriba) { v in listo { c.siempreArriba = v } }
             } else {
-                nota("Tocá los números de la barra de menú para ver el detalle. Si no aparecen, puede que no haya lugar: cerrá algún ícono o elegí Flotando.")
+                nota(T("Click the numbers in the menu bar for details. If you don't see them, there may be no room: close another icon or pick Floating.", "Tocá los números de la barra de menú para ver el detalle. Si no aparecen, puede que no haya lugar: cerrá algún ícono o elegí Flotando."))
             }
 
-            titulo("Cómo se ve")
-            fila("Las barras muestran") { Opciones(["Lo que queda", "Lo usado"], c.libre ? 0 : 1) { i in listo { c.libre = i == 0 } } }
-            fila("Tamaño") { Opciones(["Chico", "Normal", "Grande"], c.escala < 0.95 ? 0 : c.escala > 1.1 ? 2 : 1) { i in listo { c.escala = [0.9, 1.0, 1.25][i] } } }
-            if !c.enBarra { fila("Fondo") { Opciones(["Lleno", "Suave", "Transparente"], c.fondo > 0.94 ? 0 : c.fondo > 0.8 ? 1 : 2) { i in listo { c.fondo = [1.0, 0.88, 0.76][i] } } } }
+            titulo(T("How it looks", "Cómo se ve"))
+            fila(T("Bars show", "Las barras muestran")) { Opciones([T("What's left", "Lo que queda"), T("What's used", "Lo usado")], c.libre ? 0 : 1) { i in listo { c.libre = i == 0 } } }
+            fila(T("Size", "Tamaño")) { Opciones([T("Small", "Chico"), "Normal", T("Large", "Grande")], c.escala < 0.95 ? 0 : c.escala > 1.1 ? 2 : 1) { i in listo { c.escala = [0.9, 1.0, 1.25][i] } } }
+            if !c.enBarra { fila(T("Background", "Fondo")) { Opciones([T("Solid", "Lleno"), T("Soft", "Suave"), T("See-through", "Transparente")], c.fondo > 0.94 ? 0 : c.fondo > 0.8 ? 1 : 2) { i in listo { c.fondo = [1.0, 0.88, 0.76][i] } } } }
 
-            titulo("Funcionamiento")
+            titulo(T("General", "Funcionamiento"))
+            fila(T("Language", "Idioma")) { Opciones(["English", "Español"], c.ingles ? 0 : 1) { i in motor.cambiarIdioma(ingles: i == 0) } }
             let mins = [3, 5, 10, 15]
-            fila("Actualizar cada") { Opciones(mins.map { "\($0) min" }, mins.firstIndex(of: c.intervalo) ?? -1) { i in listo { c.intervalo = mins[i] } } }
-            llave("Abrir al iniciar sesión", alIniciar) { v in aviso = Config.ponerAlIniciar(v); alIniciar = Config.alIniciar }
+            fila(T("Refresh every", "Actualizar cada")) { Opciones(mins.map { "\($0) min" }, mins.firstIndex(of: c.intervalo) ?? -1) { i in listo { c.intervalo = mins[i] } } }
+            llave(T("Open at login", "Abrir al iniciar sesión"), alIniciar) { v in aviso = Config.ponerAlIniciar(v); alIniciar = Config.alIniciar }
             if let a = aviso { nota(a, Estilo.poco) }
         }
         .padding(EdgeInsets(top: 6, leading: 22, bottom: 20, trailing: 22)).frame(width: 500).fixedSize()
@@ -84,10 +85,10 @@ struct Ajustes: View {
     private func cuenta(_ nombre: String, _ l: Lectura, claude: Bool) -> some View {
         let apagado = !claude && c.gpt != true
         var d = "", color = Estilo.suave
-        if apagado { d = "Apagado. Muestra los límites de tu plan de ChatGPT que informa Codex." }
-        else if motor.esperando { d = "Terminá en la Terminal que se abrió." }
-        else if l.estado == .ok { d = "Conectada. " + Mensajes.pie(l, Date(), c.intervalo) + "."; color = Estilo.bien }
-        else if l.estado == .cargando { d = "Consultando…" }
+        if apagado { d = T("Off. Shows your ChatGPT plan limits as reported by Codex.", "Apagado. Muestra los límites de tu plan de ChatGPT que informa Codex.") }
+        else if motor.esperando { d = T("Finish in the Terminal window that opened.", "Terminá en la Terminal que se abrió.") }
+        else if l.estado == .ok { d = T("Connected. ", "Conectada. ") + Mensajes.pie(l, Date(), c.intervalo) + "."; color = Estilo.bien }
+        else if l.estado == .cargando { d = T("Checking…", "Consultando…") }
         else { d = Mensajes.titulo(l.estado, claude: claude) + ". " + Mensajes.detalle(l.estado, claude: claude); color = Estilo.poco }
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -97,9 +98,9 @@ struct Ajustes: View {
             Spacer(minLength: 0)
             if !apagado && !motor.esperando {
                 if let b = Mensajes.boton(l.estado) { Button(b) { motor.resolver(claude: claude) }.buttonStyle(Boton()) }
-                else if l.estado == .ok { Button("Cambiar cuenta") { motor.entrar(claude: claude) }.buttonStyle(Boton(fuerte: false)) }
+                else if l.estado == .ok { Button(T("Switch account", "Cambiar cuenta")) { motor.entrar(claude: claude) }.buttonStyle(Boton(fuerte: false)) }
             }
-            if !claude { interruptor("Mostrar GPT", c.gpt == true) { v in listo { c.gpt = v }; if v { motor.refrescar() } } }
+            if !claude { interruptor(T("Show GPT", "Mostrar GPT"), c.gpt == true) { v in listo { c.gpt = v }; if v { motor.refrescar() } } }
         }
         .padding(EdgeInsets(top: 10, leading: 14, bottom: 11, trailing: 12))
         .background(RoundedRectangle(cornerRadius: 10).fill(Estilo.panel)).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Estilo.borde))
