@@ -20,7 +20,7 @@ jobs:
         run: swift run --package-path mac Pruebas
   construir:
     needs: nucleo
-    runs-on: macos-26
+    runs-on: macos-26-intel  # sale la misma app para los dos chips, y estas Macs tienen menos fila
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15, macos-15-intel]
+        os: [macos-26, macos-15, macos-26-intel, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
