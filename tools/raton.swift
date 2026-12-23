@@ -13,7 +13,7 @@ case "marcos":
 case "pantalla":
     let s = NSScreen.screens[0], v = s.visibleFrame
     print(Int(v.minX), Int(s.frame.height - v.maxY), Int(v.maxX), Int(s.frame.height - v.minY))
-case "icono": _ = NSWorkspace.shared.icon(forFile: "/Applications/Safari.app").size // se cuelga si macOS no entrega íconos
+case "icono": _ = NSWorkspace.shared.icon(forFile: "/bin/ls").tiffRepresentation // se cuelga si macOS no entrega íconos
 case "mover": ev(.mouseMoved, CGPoint(x: n(2), y: n(3)))
 case "tocar": let p = CGPoint(x: n(2), y: n(3)); ev(.mouseMoved, p); usleep(200_000); ev(.leftMouseDown, p); ev(.leftMouseUp, p)
 case "derecho": let p = CGPoint(x: n(2), y: n(3)); ev(.mouseMoved, p); usleep(200_000); ev(.rightMouseDown, p, .right); ev(.rightMouseUp, p, .right)
