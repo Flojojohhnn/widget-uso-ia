@@ -82,9 +82,9 @@ escena 09-sin-dato 429 "{$base}"; registro | grep -q NoDisponible; ver $? 'el pr
 cerrar; rm -rf "$datos"; mkdir -p "$datos"; f() { date -u -v"$1" +%Y-%m-%dT%H:%M:%SZ; }
 printf '{"claude":{"plan":"Pro","tomado":"%s","medidores":[{"id":"session","nombre":"Sesión de 5 horas","corto":"5 h","usado":72,"reinicio":"%s"},{"id":"weekly_all","nombre":"Semana","corto":"Sem","usado":93,"reinicio":"%s"}]},"codex":null}' "$(f -50M)" "$(f -5M)" "$(f +30H)" > "$datos/ultimo-dato.json"
 escena 10-dato-viejo 429 "{$base}" si si; grep -q '"usado":93' "$datos/ultimo-dato.json"; ver $? 'conserva el último dato, marcado como viejo'
-echo '127.0.0.1 api.anthropic.com' | sudo tee -a /etc/hosts >/dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; proxy=
+printf '127.0.0.1 api.anthropic.com\n::1 api.anthropic.com\n' | sudo tee -a /etc/hosts >/dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; proxy=
 seg=110 escena 10b-sin-internet ok "{$base,\"fondo\":0.76}"; registro; registro | grep -q SinInternet; ver $? 'sin internet'
-sudo sed -i '' '/127.0.0.1 api.anthropic.com/d' /etc/hosts; sudo dscacheutil -flushcache; proxy=http://127.0.0.1:
+sudo sed -i '' '/ api.anthropic.com/d' /etc/hosts; sudo dscacheutil -flushcache; proxy=http://127.0.0.1:
 seg=110 escena 11-gpt-sin-conectar ok '{"gpt":true,"escala":1.25}'; sleep 4; registro; registro | grep -q 'Codex: SinConectar'; ver $? 'habla con el Codex oficial'
 
 echo "== sin Claude Code"

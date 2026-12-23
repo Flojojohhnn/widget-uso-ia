@@ -61,10 +61,16 @@ jobs:
         with:
           name: resultado-${{ matrix.os }}
           path: resultado
+      - name: Si algo falló, dejar las capturas en una rama para revisarlas
+        if: failure()
+        run: |
+          cd resultado && git init -q && git checkout -q -b "prueba-mac-${{ matrix.os }}"
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Prueba de ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "prueba-mac-${{ matrix.os }}"
   publicar:
-    # Si todas las pruebas dieron bien, reemplaza el descargable. Si no, deja el resultado aparte para revisarlo.
-    needs: [construir, probar]
-    if: ${{ !cancelled() && needs.construir.result == 'success' }}
+    # Solo llega acá si todas las pruebas dieron bien.
+    needs: probar
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -72,11 +78,9 @@ jobs:
         with:
           path: r
       - name: Publicar en la rama de resultados
-        env:
-          DESTINO: ${{ needs.probar.result == 'success' && 'resultado-mac' || 'prueba-mac' }}
         run: |
           mkdir p && cp r/UsoIA-Mac/* p/ && for d in r/resultado-*; do cp -r "$d" "p/${d#r/resultado-}"; done; cd p
-          git init -q && git checkout -q -b "$DESTINO"
+          git init -q && git checkout -q -b resultado-mac
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -q -m "Resultado de ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$DESTINO"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultado-mac
