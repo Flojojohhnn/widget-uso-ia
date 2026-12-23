@@ -80,6 +80,10 @@ function Registro { if (Test-Path "$datos\registro.txt") { (Get-Content "$datos\
 $base = '"presentado":true,"gpt":false,"idioma":"en"'
 $baseEs = '"presentado":true,"gpt":false,"idioma":"es"'
 
+# Los avisos de Windows ("se abre al iniciar sesión") taparían el menú justo cuando se lo toca.
+New-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Force | Out-Null
+Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' ToastEnabled 0 -Type DWord
+
 "== pantallas del instalador"
 foreach ($i in @(@('00a-instalador', ''), @('00b-instalador-es', '/LANG=es'))) {
   if ($i[1]) { Start-Process $Instalador $i[1] } else { Start-Process $Instalador; Start-Sleep 4; Foto '00-instalador-idioma'; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
