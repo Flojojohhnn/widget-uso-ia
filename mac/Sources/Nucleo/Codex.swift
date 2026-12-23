@@ -5,7 +5,7 @@ private final class Respuestas: @unchecked Sendable { var cuenta: Any?, limites:
 
 /// Límites de Codex incluidos en el plan de ChatGPT. Se los pide al Codex oficial por su interfaz
 /// documentada (codex app-server, método account/rateLimits/read). No gasta tokens ni lee credenciales.
-public final class FuenteCodex {
+public final class FuenteCodex: @unchecked Sendable {
     public var rutaManual: String?, carpeta: String?
     public var tuvoSesion = false
     public var hayInternet: () -> Bool = { true }

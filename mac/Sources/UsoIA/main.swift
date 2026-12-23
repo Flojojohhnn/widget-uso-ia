@@ -115,8 +115,9 @@ final class App: NSObject, NSApplicationDelegate {
     }
 }
 
-let app = NSApplication.shared
-let delegado = App()
-app.delegate = delegado
-app.setActivationPolicy(.accessory)
-app.run()
+MainActor.assumeIsolated {
+    let app = NSApplication.shared, delegado = App()
+    app.delegate = delegado
+    app.setActivationPolicy(.accessory)
+    withExtendedLifetime(delegado) { app.run() }
+}

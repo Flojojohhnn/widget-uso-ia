@@ -47,18 +47,16 @@ final class Motor: ObservableObject {
     nonisolated private static func llega(_ host: String) -> Bool {
         if let p = ProcessInfo.processInfo.environment["HTTPS_PROXY"], !p.isEmpty { return true }
         let c = NWConnection(host: NWEndpoint.Host(host), port: 443, using: .tcp), fin = DispatchSemaphore(value: 0)
-        let llave = NSLock(); var ok = false
         c.stateUpdateHandler = { e in
             switch e {
-            case .ready: llave.lock(); ok = true; llave.unlock(); fin.signal()
-            case .failed: fin.signal()
+            case .ready, .failed: fin.signal()
             default: break
             }
         }
         c.start(queue: DispatchQueue(label: "llega"))
-        _ = fin.wait(timeout: .now() + 5); c.cancel()
-        llave.lock(); defer { llave.unlock() }
-        return ok
+        _ = fin.wait(timeout: .now() + 5)
+        defer { c.cancel() }
+        return c.state == .ready
     }
 
     private func tic() {

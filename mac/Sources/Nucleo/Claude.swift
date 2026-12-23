@@ -4,7 +4,7 @@ import Foundation
 ///   claude -p "/usage" --output-format stream-json
 /// Es un comando local: no manda ningún mensaje al modelo ni gasta tokens.
 /// El widget no lee, no guarda y no transmite credenciales; la sesión (en Mac, en el Llavero) la maneja Claude Code.
-public final class FuenteClaude {
+public final class FuenteClaude: @unchecked Sendable {
     public var rutaManual: String?, carpeta: String?
     public var tuvoSesion = false
     public var hayInternet: () -> Bool = { true }
