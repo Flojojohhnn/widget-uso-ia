@@ -15,6 +15,14 @@ item() {
   local n p; for n in 2 1; do p=$(perl -e 'alarm 8; exec @ARGV' osascript -e "tell application \"System Events\" to tell process \"UsoIA\" to get {position, size} of menu bar item 1 of menu bar $n" 2>"$tmp/ax.txt") && [ -n "$p" ] && set -- ${p//,/} && [ "$3" -gt 40 ] && { echo "$1 $2 $3 $4"; return; }; done
   sed 's/^/  accesibilidad: /' "$tmp/ax.txt" >&2
 }
+menu() { raton marcos "Uso IA" | awk '$1 == 101 {f=1} END {exit !f}'; }
+# Si la Terminal no abre, distingue si es el widget o la Mac de prueba.
+diagnostico() {
+  sample UsoIA 2 -file "$salida/muestra-$RANDOM.txt" >/dev/null 2>&1; ls -la "$datos/trabajo" | sed 's/^/    /'
+  local t=$SECONDS; perl -e 'alarm 60; exec @ARGV' open -a Terminal; echo "    abrir la Terminal a mano: código $?, $((SECONDS-t)) s"
+  hasta 30 pgrep -x Terminal; echo "    Terminal andando: $(pgrep -x Terminal || echo no), $((SECONDS-t)) s"
+}
+escape() { osascript -e 'tell application "System Events" to key code 53' 2>/dev/null; sleep 1; }
 # hasta <segundos> <orden>: espera a que se cumpla
 hasta() { local n=$1; shift; for _ in $(seq 1 "$n"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 cerrar() { pkill -x UsoIA; for _ in 1 2 3 4 5 6; do pgrep -x UsoIA >/dev/null || return; sleep 0.5; done; pkill -9 -x UsoIA; }
@@ -54,9 +62,10 @@ raton arrastrar $((x+60)) $((y+70)) $((x-240)) $((y-130)); sleep 1; read -r x2 y
 [ "$x2" -lt "$((x-200))" ] && [ "$y2" -lt "$((y-80))" ]; ver $? "se movió a $x2,$y2"; foto 02-movido
 cerrar; open --env CLAUDE_CONFIG_DIR="$cfg" --env HTTPS_PROXY="$proxy$puerto" --env NODE_EXTRA_CA_CERTS="$mock/ca.crt" -a "$app"; sleep 4
 read -r x3 y3 _ _ <<<"$(marco)"; [ "${x3:-0}" -ge "$((x2-3))" ] && [ "${x3:-0}" -le "$((x2+3))" ] && [ "${y3:-0}" -ge "$((y2-3))" ] && [ "${y3:-0}" -le "$((y2+3))" ]; ver $? "al reabrir vuelve al mismo lugar: $x3,$y3"
-raton derecho $((x3+60)) $((y3+70)); sleep 1; foto 03-menu; osascript -e 'tell application "System Events" to key code 53' 2>/dev/null; sleep 1
+raton derecho $((x3+60)) $((y3+70)); sleep 1; foto 03-menu; menu; ver $? 'el clic derecho abre el menú'; escape
 read -r ix iy iw ih <<<"$(item)"; raton tocar $((ix+iw/2)) $((iy+ih/2)); sleep 1; [ -z "$(marco)" ]; ver $? 'tocar el ícono lo oculta'
 raton tocar $((ix+iw/2)) $((iy+ih/2)); sleep 1; [ -n "$(marco)" ]; ver $? 'y volver a tocarlo lo muestra'
+raton derecho $((ix+iw/2)) $((iy+ih/2)); sleep 1; menu; ver $? 'el clic derecho en el ícono abre el menú'; escape
 
 escena 04-barra-de-menu ok "{$base,\"enBarra\":true}"
 read -r ix iy iw ih <<<"$(item)"; [ "${iw:-0}" -gt 100 ] && [ "$iy" -lt 10 ]; ver $? "la tira está en la barra de menú: $ix,$iy ${iw}x$ih"
@@ -66,31 +75,33 @@ raton tocar $((ix+iw/2)) $((iy+ih/2)); sleep 2; [ -n "$(marco)" ]; ver $? 'tocar
 escena 06-ajustes ok "{$base,\"rincon\":\"arriba-izquierda\"}" si no --ajustes
 raton marcos "Uso IA" | awk '$4 == 500 {e=1} END {exit !e}'; ver $? 'abre los ajustes'
 read -r ax ay aw ah <<<"$(raton marcos "Uso IA" | awk '$4 == 500 {print $2,$3,$4,$5; exit}')"
-raton tocar $((ax+aw-41)) $((ay+ah-42)); sleep 4; foto 06b-abrir-al-iniciar
+raton bajar $((ax+20)) $((ay+ah/2)); sleep 1; raton tocar $((ax+aw-41)) $((ay+ah-42)); sleep 4; foto 06b-abrir-al-iniciar
 sudo -n sfltool dumpbtm 2>/dev/null | grep -i -B8 -A3 'uso-ia' | grep -iE 'disposition' | sort -u | tee "$tmp/btm"; grep -q '\[enabled' "$tmp/btm"; ver $? 'queda para abrirse al iniciar sesión'
 raton tocar $((ax+aw-90)) $((ay+ah-118)); sleep 2; foto 06c-en-espanol; grep -q '"idioma":"es"' "$datos/config.json"; ver $? 'se pasa a español desde los ajustes'
 
-escena 03b-menu-en-espanol ok "{$base,\"idioma\":\"es\"}"; read -r x y w h <<<"$(marco)"; raton derecho $((x+60)) $((y+70)); sleep 1; foto 03b-menu-en-espanol
+escena 03b-menu-en-espanol ok "{$base,\"idioma\":\"es\"}"; read -r x y w h <<<"$(marco)"; raton derecho $((x+60)) $((y+70)); sleep 1; foto 03b-menu-en-espanol; escape
 escena 07-sin-conectar ok "{$base}" no
 registro | grep -q SinConectar; ver $? 'sin conectar'
-read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); hasta 40 pgrep -f 'auth login --claudeai'; r=$?; sleep 3; foto 07b-tocar-conectar; ver $r 'Conectar abre el ingreso oficial de Claude en la Terminal'
+read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); hasta 40 pgrep -f 'auth login --claudeai'; r=$?; sleep 3; foto 07b-tocar-conectar; [ $r = 0 ] || diagnostico; ver $r 'Conectar abre el ingreso oficial de Claude en la Terminal'
 pkill -f 'auth login --claudeai'; sleep 3; pkill -x Safari; pkill -x Terminal; pkill -f 'Google Chrome'
 escena 08-sesion-vencida 401 "{$base,\"tuvoClaude\":true}"; registro | grep -q Vencido; ver $? 'sesión vencida'
 escena 09-sin-dato 429 "{$base}"; registro | grep -q NoDisponible; ver $? 'el proveedor no da el dato'
 ! grep -q usado "$datos/ultimo-dato.json" 2>/dev/null; ver $? 'no inventa porcentajes'
 
 cerrar; rm -rf "$datos"; mkdir -p "$datos"; f() { date -u -v"$1" +%Y-%m-%dT%H:%M:%SZ; }
-printf '{"claude":{"plan":"Pro","tomado":"%s","medidores":[{"id":"session","nombre":"Sesión de 5 horas","corto":"5 h","usado":72,"reinicio":"%s"},{"id":"weekly_all","nombre":"Semana","corto":"Sem","usado":93,"reinicio":"%s"}]},"codex":null}' "$(f -50M)" "$(f -5M)" "$(f +30H)" > "$datos/ultimo-dato.json"
+printf '{"claude":{"plan":"Pro","tomado":"%s","medidores":[{"id":"session","nombre":"Sesión de 5 horas","corto":"5 h","nombreEn":"5-hour session","cortoEn":"5 h","usado":72,"reinicio":"%s"},{"id":"weekly_all","nombre":"Semana","corto":"Sem","nombreEn":"Week","cortoEn":"Wk","usado":93,"reinicio":"%s"}]},"codex":null}' "$(f -50M)" "$(f -5M)" "$(f +30H)" > "$datos/ultimo-dato.json"
 escena 10-dato-viejo 429 "{$base}" si si; grep -q '"usado":93' "$datos/ultimo-dato.json"; ver $? 'conserva el último dato, marcado como viejo'
-printf '127.0.0.1 api.anthropic.com\n::1 api.anthropic.com\n' | sudo tee -a /etc/hosts >/dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; proxy=
+# Se le corta la conexión solo con el servidor de Claude, para no dejar sin red a la Mac de prueba.
+{ dig +short A api.anthropic.com; dig +short AAAA api.anthropic.com; } | grep -E '^[0-9a-f.:]+$' | sort -u > "$tmp/ips"; echo "  cortando $(wc -l < "$tmp/ips") direcciones"
+awk '{print "block return out quick proto tcp from any to " $1}' "$tmp/ips" > "$tmp/pf"; sudo pfctl -q -E -f "$tmp/pf" 2>/dev/null; proxy=
 seg=110 escena 10b-sin-internet ok "{$base,\"fondo\":0.76}"; registro; registro | grep -q SinInternet; ver $? 'sin internet'
-sudo sed -i '' '/ api.anthropic.com/d' /etc/hosts; sudo dscacheutil -flushcache; proxy=http://127.0.0.1:
+sudo pfctl -q -F rules 2>/dev/null; sudo pfctl -q -d 2>/dev/null; proxy=http://127.0.0.1:
 seg=110 escena 11-gpt-sin-conectar ok '{"gpt":true,"escala":1.25}'; sleep 4; registro; registro | grep -q 'Codex: SinConectar'; ver $? 'habla con el Codex oficial'
 
 echo "== sin Claude Code"
 c="$(command -v claude)"; mv "$c" "$c.x"; proxy=
 seg=110 escena 12-falta-claude-code ok "{$base}" no; registro | grep -q NoInstalado; ver $? 'avisa que falta Claude Code'
-read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 2; foto 13-instalar-pregunta
+read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 6; foto 13-instalar-pregunta; raton marcos "Uso IA" | sed 's/^/    ventana /'
 osascript -e 'tell application "System Events" to keystroke return'
 for _ in $(seq 1 45); do sleep 2; [ -x "$HOME/.local/bin/claude" ] && break; done; sleep 10; foto 14-instalador-oficial
 [ -x "$HOME/.local/bin/claude" ]; ver $? 'el botón Instalar baja el Claude Code oficial'

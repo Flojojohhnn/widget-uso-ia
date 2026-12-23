@@ -71,7 +71,16 @@ final class Panel: NSPanel {
         super.sendEvent(ev)
     }
 
-    private func abrirMenu(_ ev: NSEvent) { NSMenu.popUpContextMenu(armarMenu(), with: ev, for: vista) }
+    private func abrirMenu(_ ev: NSEvent) {
+        toque = nil
+        let lugar = vista.convert(ev.locationInWindow, from: nil), m = armarMenu()
+        // Fuera del manejo del clic: si no, el menú se cierra apenas se suelta el botón.
+        DispatchQueue.main.async { [weak self] in
+            guard let s = self else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            m.popUp(positioning: nil, at: lugar, in: s.vista)
+        }
+    }
 
     /// Recuerda el lugar respecto del rincón más cercano, para que aguante cambios de tamaño y de resolución.
     private func recordar() {
