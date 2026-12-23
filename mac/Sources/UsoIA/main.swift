@@ -45,13 +45,20 @@ final class App: NSObject, NSApplicationDelegate {
         if detalle.isShown { ponerDetalle() }
         ventanaAjustes?.title = "Uso IA: " + T("settings", "ajustes")
         if let v = ventanaAjustes, let h = vistaAjustes, v.isVisible {
-            DispatchQueue.main.async {
-                let t = h.fittingSize
-                guard t.height > 0, abs(t.height - h.frame.height) > 0.5 else { return }
-                var f = v.frameRect(forContentRect: NSRect(origin: .zero, size: t)); f.origin = NSPoint(x: v.frame.minX, y: v.frame.maxY - f.height)
-                v.setFrame(f, display: true)
-            }
+            DispatchQueue.main.async { [weak self] in self?.acomodarAjustes(v, h) }
         }
+    }
+
+    /// La ventana toma el alto justo; si no entra en la pantalla, el contenido se desplaza.
+    private func acomodarAjustes(_ v: NSWindow, _ h: NSHostingView<Ajustes>) {
+        let t = h.fittingSize, titulo = v.frame.height - v.contentLayoutRect.height
+        guard t.height > 0 else { return }
+        if h.frame.size != t { h.setFrameSize(t) }
+        let visible = min(t.height, ((v.screen ?? NSScreen.main)?.visibleFrame.height ?? .infinity) - titulo)
+        guard abs(visible - v.contentLayoutRect.height) > 0.5 else { return }
+        var f = v.frameRect(forContentRect: NSRect(x: 0, y: 0, width: t.width, height: visible)); f.origin = NSPoint(x: v.frame.minX, y: v.frame.maxY - f.height)
+        if let a = (v.screen ?? NSScreen.main)?.visibleFrame, f.minY < a.minY { f.origin.y = a.minY }
+        v.setFrame(f, display: true)
     }
 
     private func ponerDetalle() {
@@ -100,7 +107,8 @@ final class App: NSObject, NSApplicationDelegate {
             let v = NSWindow(contentRect: NSRect(origin: .zero, size: h.fittingSize), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             v.isReleasedWhenClosed = false; v.appearance = NSAppearance(named: .darkAqua)
             v.backgroundColor = NSColor(Estilo.fondo); v.titlebarAppearsTransparent = true
-            v.contentView = h; v.center(); v.title = "Uso IA: " + T("settings", "ajustes"); ventanaAjustes = v; vistaAjustes = h
+            let s = NSScrollView(); s.hasVerticalScroller = true; s.autohidesScrollers = true; s.drawsBackground = false; s.documentView = h
+            v.contentView = s; acomodarAjustes(v, h); s.contentView.scroll(to: .zero); v.center(); v.title = "Uso IA: " + T("settings", "ajustes"); ventanaAjustes = v; vistaAjustes = h
         }
         NSApp.activate(ignoringOtherApps: true)
         ventanaAjustes?.makeKeyAndOrderFront(nil)

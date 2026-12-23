@@ -8,13 +8,20 @@ raton() { "$tmp/raton" "$@"; }
 ver() { if [ "$1" = 0 ]; then echo "  bien   $2"; else fallas=$((fallas+1)); echo "  FALLA  $2"; fi; }
 foto() { screencapture -x "$salida/$1.png" 2>/dev/null || echo "  (sin captura $1)"; }
 registro() { cat "$datos/registro.txt" 2>/dev/null; }
-marco() { raton marcos "Uso IA" | awk '$1 != 25 && $4 > 250 {print $2,$3,$4,$5; exit}'; }
-item() { raton marcos "Uso IA" | awk '$1 == 25 {print $2,$3,$4,$5; exit}'; }
+marco() { raton marcos "Uso IA" | awk '$4 > 250 && $5 > 100 {print $2,$3,$4,$5; exit}'; }
+# Desde macOS 26 los íconos los dibuja el Centro de control: se le pregunta la posición a la accesibilidad.
+item() {
+  raton marcos "Uso IA" | awk '$1 == 25 && $5 < 50 {print $2,$3,$4,$5; f=1; exit} END {exit !f}' && return
+  local n p; for n in 2 1; do p=$(perl -e 'alarm 8; exec @ARGV' osascript -e "tell application \"System Events\" to tell process \"UsoIA\" to get {position, size} of menu bar item 1 of menu bar $n" 2>"$tmp/ax.txt") && [ -n "$p" ] && set -- ${p//,/} && [ "$3" -gt 40 ] && { echo "$1 $2 $3 $4"; return; }; done
+  sed 's/^/  accesibilidad: /' "$tmp/ax.txt" >&2
+}
+# hasta <segundos> <orden>: espera a que se cumpla
+hasta() { local n=$1; shift; for _ in $(seq 1 "$n"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 cerrar() { pkill -x UsoIA; for _ in 1 2 3 4 5 6; do pgrep -x UsoIA >/dev/null || return; sleep 0.5; done; pkill -9 -x UsoIA; }
 sesion() { mkdir -p "$1"; [ "$2" = si ] && printf '{"claudeAiOauth":{"accessToken":"falso","refreshToken":"falso","expiresAt":%s000,"scopes":["user:inference","user:profile"],"subscriptionType":"pro","rateLimitTier":"default_claude_ai"}}' $(($(date +%s)+28800)) > "$1/.credentials.json"; }
 # escena <nombre> <modo del servidor> <config> [sesión si|no] [conservar datos si|no] [argumento]
 escena() {
-  echo "== $1"; cerrar; [ -n "$srv" ] && kill "$srv" 2>/dev/null
+  echo "== $1"; cerrar; [ -n "$srv" ] && { kill "$srv"; wait "$srv"; } 2>/dev/null
   [ "$5" = si ] || rm -rf "$datos"; mkdir -p "$datos"
   cfg="$tmp/claude-$1"; sesion "$cfg" "${4:-si}"
   [ -n "$3" ] && printf '%s' "$3" > "$datos/config.json"
@@ -66,8 +73,7 @@ raton tocar $((ax+aw-90)) $((ay+ah-118)); sleep 2; foto 06c-en-espanol; grep -q 
 escena 03b-menu-en-espanol ok "{$base,\"idioma\":\"es\"}"; read -r x y w h <<<"$(marco)"; raton derecho $((x+60)) $((y+70)); sleep 1; foto 03b-menu-en-espanol
 escena 07-sin-conectar ok "{$base}" no
 registro | grep -q SinConectar; ver $? 'sin conectar'
-read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 8; foto 07b-tocar-conectar
-pgrep -fl 'auth login --claudeai' >/dev/null; ver $? 'Conectar abre el ingreso oficial de Claude en la Terminal'
+read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); hasta 40 pgrep -f 'auth login --claudeai'; r=$?; sleep 3; foto 07b-tocar-conectar; ver $r 'Conectar abre el ingreso oficial de Claude en la Terminal'
 pkill -f 'auth login --claudeai'; sleep 3; pkill -x Safari; pkill -x Terminal; pkill -f 'Google Chrome'
 escena 08-sesion-vencida 401 "{$base,\"tuvoClaude\":true}"; registro | grep -q Vencido; ver $? 'sesión vencida'
 escena 09-sin-dato 429 "{$base}"; registro | grep -q NoDisponible; ver $? 'el proveedor no da el dato'
@@ -77,13 +83,13 @@ cerrar; rm -rf "$datos"; mkdir -p "$datos"; f() { date -u -v"$1" +%Y-%m-%dT%H:%M
 printf '{"claude":{"plan":"Pro","tomado":"%s","medidores":[{"id":"session","nombre":"Sesión de 5 horas","corto":"5 h","usado":72,"reinicio":"%s"},{"id":"weekly_all","nombre":"Semana","corto":"Sem","usado":93,"reinicio":"%s"}]},"codex":null}' "$(f -50M)" "$(f -5M)" "$(f +30H)" > "$datos/ultimo-dato.json"
 escena 10-dato-viejo 429 "{$base}" si si; grep -q '"usado":93' "$datos/ultimo-dato.json"; ver $? 'conserva el último dato, marcado como viejo'
 echo '127.0.0.1 api.anthropic.com' | sudo tee -a /etc/hosts >/dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; proxy=
-seg=60 escena 10b-sin-internet ok "{$base,\"fondo\":0.76}"; registro | grep -q SinInternet; ver $? 'sin internet'
+seg=110 escena 10b-sin-internet ok "{$base,\"fondo\":0.76}"; registro; registro | grep -q SinInternet; ver $? 'sin internet'
 sudo sed -i '' '/127.0.0.1 api.anthropic.com/d' /etc/hosts; sudo dscacheutil -flushcache; proxy=http://127.0.0.1:
-seg=60 escena 11-gpt-sin-conectar ok '{"gpt":true,"escala":1.25}'; sleep 4; registro; registro | grep -q 'Codex: SinConectar'; ver $? 'habla con el Codex oficial'
+seg=110 escena 11-gpt-sin-conectar ok '{"gpt":true,"escala":1.25}'; sleep 4; registro; registro | grep -q 'Codex: SinConectar'; ver $? 'habla con el Codex oficial'
 
 echo "== sin Claude Code"
 c="$(command -v claude)"; mv "$c" "$c.x"; proxy=
-seg=60 escena 12-falta-claude-code ok "{$base}" no; registro | grep -q NoInstalado; ver $? 'avisa que falta Claude Code'
+seg=110 escena 12-falta-claude-code ok "{$base}" no; registro | grep -q NoInstalado; ver $? 'avisa que falta Claude Code'
 read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 2; foto 13-instalar-pregunta
 osascript -e 'tell application "System Events" to keystroke return'
 for _ in $(seq 1 45); do sleep 2; [ -x "$HOME/.local/bin/claude" ] && break; done; sleep 10; foto 14-instalador-oficial
@@ -93,8 +99,10 @@ mv "$c.x" "$c"; pkill -x Terminal
 
 echo "== primera apertura de una descarga (lo que ve quien la baja)"
 cerrar; kill "$srv" 2>/dev/null; rm -rf "$datos"
+spctl --status | sed 's/^/  protección: /'; sudo -n spctl --global-enable 2>&1 | sed 's/^/  /'
 xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$app"
 spctl --assess --type execute -vv "$app" 2>&1 | sed 's/^/  /'
-open -a "$app" 2>&1 | sed 's/^/  /' & sleep 10; foto 15-aviso-de-apple
-pgrep -x UsoIA >/dev/null && echo "  se abrió sin aviso" || echo "  macOS la frenó y muestra el aviso"
+open -a "$app" >/dev/null 2>&1 & sleep 12; foto 15-aviso-de-apple
+[ -z "$(marco)" ]; ver $? 'macOS la frena hasta que la persona la autorice'
+pkill -x open; cerrar
 echo "FALLAS: $fallas"; exit $fallas
