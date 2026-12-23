@@ -179,12 +179,12 @@ namespace UsoIA.Core
 
         static Medidor Crear(string tipo, string grupo, string alcance, double usado, DateTimeOffset? reinicio)
         {
-            string n, c;
-            if (tipo == "session" || (grupo == "session" && alcance == null)) { n = "Sesión de 5 horas"; c = "5 h"; }
-            else if (alcance != null) { n = (grupo == "session" ? "Sesión, " : "Semana, ") + alcance; c = alcance; }
-            else if (tipo == "weekly_all" || grupo == "weekly") { n = "Semana"; c = "Sem"; }
-            else { n = tipo.Length > 0 ? tipo.Replace('_', ' ') : "Límite"; c = n; }
-            return new Medidor { Id = tipo + (alcance == null ? "" : ":" + alcance), Nombre = n, Corto = c, Usado = Medidas.Limitar(usado), Reinicio = reinicio };
+            var m = new Medidor { Id = tipo + (alcance == null ? "" : ":" + alcance), Usado = Medidas.Limitar(usado), Reinicio = reinicio };
+            if (tipo == "session" || (grupo == "session" && alcance == null)) return m.Poner("5-hour session", "Sesión de 5 horas", "5 h", "5 h");
+            if (alcance != null) return grupo == "session" ? m.Poner("Session, " + alcance, "Sesión, " + alcance, alcance, alcance) : m.Poner("Week, " + alcance, "Semana, " + alcance, alcance, alcance);
+            if (tipo == "weekly_all" || grupo == "weekly") return m.Poner("Week", "Semana", "Wk", "Sem");
+            var n = tipo.Replace('_', ' ');
+            return tipo.Length > 0 ? m.Poner(n, n, n, n) : m.Poner("Limit", "Límite", "Limit", "Límite");
         }
 
         static readonly Regex Renglon = new Regex(@"^\s*Current (session|week)(?: \(([^)]*)\))?:\s*(\d+(?:\.\d+)?)% used(?:.*?resets\s+(.+?))?\s*$",

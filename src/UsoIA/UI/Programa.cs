@@ -37,7 +37,7 @@ namespace UsoIA.UI
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.DispatcherUnhandledException += (s, e) => { Registro.Anotar("Error: " + e.Exception.GetType().Name + " en " + (e.Exception.TargetSite == null ? "?" : e.Exception.TargetSite.Name)); e.Handled = true; };
 
-                var config = Config.Cargar();
+                var config = Config.Cargar(); Core.Idioma.Ingles = config.Ingles;
                 var motor = new Motor(config);
                 Ventana ventana = null; Ajustes ajustes = null; Bandeja bandeja = null;
                 Action abrir = () =>

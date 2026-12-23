@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows.Media.Imaging;
 using UsoIA.Core;
+using static UsoIA.Core.Idioma;
 using WF = System.Windows.Forms;
 
 namespace UsoIA.UI
@@ -36,17 +37,22 @@ namespace UsoIA.UI
         void Armar()
         {
             menu.Items.Clear(); var c = motor.Config;
-            Agregar("Actualizar ahora", false, motor.RefrescarAMano);
-            Agregar(visible() ? "Ocultar" : "Mostrar", false, () => mostrar(!visible()));
+            Agregar(T("Refresh now", "Actualizar ahora"), false, motor.RefrescarAMano);
+            Agregar(visible() ? T("Hide", "Ocultar") : T("Show", "Mostrar"), false, () => mostrar(!visible()));
             menu.Items.Add(new WF.ToolStripSeparator());
-            Agregar("Flotando en el escritorio", !c.EnBarra, () => { c.EnBarra = false; Listo(); });
-            Agregar("En la barra de tareas", c.EnBarra, () => { c.EnBarra = true; Listo(); });
+            Agregar(T("Floating on the desktop", "Flotando en el escritorio"), !c.EnBarra, () => { c.EnBarra = false; Listo(); });
+            Agregar(T("On the taskbar", "En la barra de tareas"), c.EnBarra, () => { c.EnBarra = true; Listo(); });
             menu.Items.Add(new WF.ToolStripSeparator());
-            Agregar("Mostrar lo que queda", c.Libre, () => { c.Libre = true; Listo(); });
-            Agregar("Mostrar lo usado", !c.Libre, () => { c.Libre = false; Listo(); });
+            Agregar(T("Show what's left", "Mostrar lo que queda"), c.Libre, () => { c.Libre = true; Listo(); });
+            Agregar(T("Show what's used", "Mostrar lo usado"), !c.Libre, () => { c.Libre = false; Listo(); });
             menu.Items.Add(new WF.ToolStripSeparator());
-            Agregar("Ajustes…", false, ajustes);
-            Agregar("Salir", false, salir);
+            Agregar(T("Settings…", "Ajustes…"), false, ajustes);
+            menu.Items.Add(new WF.ToolStripSeparator());
+            // Cada idioma con su propio nombre, para encontrarlo aunque no se entienda el resto.
+            Agregar("English", c.Ingles, () => motor.CambiarIdioma(true));
+            Agregar("Español", !c.Ingles, () => motor.CambiarIdioma(false));
+            menu.Items.Add(new WF.ToolStripSeparator());
+            Agregar(T("Exit", "Salir"), false, salir);
         }
 
         void Agregar(string s, bool marcado, Action a)
@@ -93,7 +99,7 @@ namespace UsoIA.UI
                 hIcono = nuevo;
             }
             string s = l.HayDatos
-                ? "Claude " + (libre ? "queda" : "usado") + ": " + string.Join(", ", l.Medidores.Take(2).Select(x => x.Corto + " " + (x.Renovado(ahora) ? "sin dato" : Medidas.Mostrar(x, libre) + "%")))
+                ? "Claude " + Mensajes.Resto(libre) + ": " + string.Join(", ", l.Medidores.Take(2).Select(x => x.Corto + " " + (x.Renovado(ahora) ? T("no data", "sin dato") : Medidas.Mostrar(x, libre) + "%")))
                 : "Claude: " + Mensajes.Titulo(l.Estado == Estado.Ok ? Estado.Cargando : l.Estado, true);
             icono.Text = s.Length > 63 ? s.Substring(0, 63) : s;
         }

@@ -1,6 +1,6 @@
 # Uso IA
 
-Widget personal para Windows 10 y 11 que muestra cuánto queda de la suscripción de Claude (sesión de 5 horas y semana) y, si se quiere, del plan de ChatGPT según Codex. Flota en el rincón que elijas o se apoya sobre la barra de tareas.
+Widget personal para Windows 10 y 11 que muestra cuánto queda de la suscripción de Claude (sesión de 5 horas y semana) y, si se quiere, del plan de ChatGPT según Codex. Flota en el rincón que elijas o se apoya sobre la barra de tareas. Viene en inglés y se puede pasar a español desde el menú (clic derecho) o desde los ajustes.
 
 También hay versión para Mac: flota en el escritorio o va en la barra de menú.
 

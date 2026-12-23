@@ -7,6 +7,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using UsoIA.Core;
+using static UsoIA.Core.Idioma;
 
 namespace UsoIA.UI
 {
@@ -146,9 +147,9 @@ namespace UsoIA.UI
             if (conBotones)
             {
                 botones = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, -3, -6, -3) };
-                botones.Children.Add(Estilo.Icono("\uE72C", "Actualizar ahora", m.RefrescarAMano));
-                botones.Children.Add(Estilo.Icono("\uE713", "Ajustes", ajustes));
-                botones.Children.Add(Estilo.Icono("\uE8BB", "Ocultar (queda el ícono junto al reloj)", ocultar));
+                botones.Children.Add(Estilo.Icono("\uE72C", T("Refresh now", "Actualizar ahora"), m.RefrescarAMano));
+                botones.Children.Add(Estilo.Icono("\uE713", T("Settings", "Ajustes"), ajustes));
+                botones.Children.Add(Estilo.Icono("\uE8BB", T("Hide (the icon stays by the clock)", "Ocultar (queda el ícono junto al reloj)"), ocultar));
             }
             Seccion(pila, "Claude", m.Claude, true, m, ahora, botones);
             if (c.Gpt == true)
@@ -173,13 +174,13 @@ namespace UsoIA.UI
             {
                 foreach (var x in l.Medidores) pila.Children.Add(Fila(l, x, ahora, c));
                 bool avisa = l.Estado != Estado.Ok && l.Estado != Estado.Cargando || l.Viejo(ahora, c.Intervalo);
-                var pie = Estilo.T(Mensajes.Pie(l, ahora, c.Intervalo) + (m.Leyendo ? "  ·  consultando…" : ""), 11, avisa ? Estilo.Poco : Estilo.Tenue);
+                var pie = Estilo.T(Mensajes.Pie(l, ahora, c.Intervalo) + (m.Leyendo ? T("  ·  checking…", "  ·  consultando…") : ""), 11, avisa ? Estilo.Poco : Estilo.Tenue);
                 pie.Margin = new Thickness(0, 10, 0, 0);
                 pila.Children.Add(pie);
                 return;
             }
             bool cargando = l.Estado == Estado.Cargando || (l.Estado == Estado.Ok);
-            var t = Estilo.T(m.Esperando ? "Terminá en la ventana que se abrió" : cargando ? Mensajes.Titulo(Estado.Cargando, claude) : Mensajes.Titulo(l.Estado, claude), 13, cargando ? Estilo.Suave : Estilo.Texto, !cargando);
+            var t = Estilo.T(m.Esperando ? T("Finish in the window that opened", "Terminá en la ventana que se abrió") : cargando ? Mensajes.Titulo(Estado.Cargando, claude) : Mensajes.Titulo(l.Estado, claude), 13, cargando ? Estilo.Suave : Estilo.Texto, !cargando);
             t.Margin = new Thickness(0, 9, 0, 0); pila.Children.Add(t);
             if (cargando || m.Esperando) return;
             var d = Estilo.T(Mensajes.Detalle(l.Estado, claude), 12, Estilo.Suave);
@@ -201,16 +202,18 @@ namespace UsoIA.UI
             r.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             r.Children.Add(Estilo.T(x.Nombre, 12.5, Estilo.Suave));
             var num = new StackPanel { Orientation = Orientation.Horizontal };
-            var pre = Estilo.T(c.Libre ? "queda" : "usado", 11.5, Estilo.Tenue); pre.Margin = new Thickness(8, 2, 5, 0);
-            if (!renovado) num.Children.Add(pre);
-            num.Children.Add(Estilo.T(renovado ? "sin dato" : v + " %", renovado ? 12.5 : 16, dudoso ? Estilo.Apagado : Estilo.Texto, true));
+            // "queda 63 %" en español, "63% left" en inglés.
+            string sinDato = T("no data", "sin dato");
+            var resto = Estilo.T(Mensajes.Resto(c.Libre), 11.5, Estilo.Tenue); resto.Margin = Idioma.Ingles ? new Thickness(5, 2, 0, 0) : new Thickness(8, 2, 5, 0);
+            num.Children.Add(Estilo.T(renovado ? sinDato : v + T("%", " %"), renovado ? 12.5 : 16, dudoso ? Estilo.Apagado : Estilo.Texto, true));
+            if (!renovado) num.Children.Insert(Idioma.Ingles ? 1 : 0, resto);
             Grid.SetColumn(num, 1); r.Children.Add(num);
             g.Children.Add(r);
             var b = Estilo.Barra(renovado ? 0 : v, dudoso ? Estilo.Apagado : Estilo.Segun(x), 8);
             b.Margin = new Thickness(0, 5, 0, 0); g.Children.Add(b);
             var s = Estilo.T(Mensajes.Renovacion(x, ahora), 11, Estilo.Tenue); s.Margin = new Thickness(0, 5, 0, 0);
             g.Children.Add(s);
-            System.Windows.Automation.AutomationProperties.SetName(g, x.Nombre + ": " + (renovado ? "sin dato" : (c.Libre ? "queda " : "usado ") + v + " %"));
+            System.Windows.Automation.AutomationProperties.SetName(g, x.Nombre + ": " + (renovado ? sinDato : Mensajes.Porcentaje(v, c.Libre)));
             return g;
         }
 
@@ -232,7 +235,7 @@ namespace UsoIA.UI
             p.Children.Add(Estilo.T(nombre, 12, Estilo.Texto, true));
             if (!l.HayDatos)
             {
-                var t = Estilo.T(m.Esperando ? "entrando…" : l.Estado == Estado.Ok || l.Estado == Estado.Cargando ? "consultando…" : Mensajes.Titulo(l.Estado, claude), 12, Estilo.Suave);
+                var t = Estilo.T(m.Esperando ? T("signing in…", "entrando…") : l.Estado == Estado.Ok || l.Estado == Estado.Cargando ? T("checking…", "consultando…") : Mensajes.Titulo(l.Estado, claude), 12, Estilo.Suave);
                 t.Margin = new Thickness(7, 0, 0, 0); p.Children.Add(t); return;
             }
             // En la tira entran las dos principales; un límite por modelo aparece solo si está por agotarse.

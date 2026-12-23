@@ -28,8 +28,26 @@ namespace UsoIA.UI
         public bool? Gpt;
         public string RutaClaude, RutaCodex;
         public bool TuvoClaude, TuvoCodex, Presentado;
+        public bool Ingles = true;
+        /// <summary>Lo deja el instalador con el idioma que se eligió ahí. Se usa una sola vez.</summary>
+        static string DelInstalador { get { return Path.Combine(Carpeta, "idioma.txt"); } }
 
         public static Config Cargar()
+        {
+            var c = Leer();
+            try
+            {
+                if (File.Exists(DelInstalador))
+                {
+                    c.Ingles = File.ReadAllText(DelInstalador).Trim() != "es";
+                    c.Guardar(); File.Delete(DelInstalador);
+                }
+            }
+            catch (Exception) { }
+            return c;
+        }
+
+        static Config Leer()
         {
             var c = new Config();
             object o;
@@ -53,6 +71,8 @@ namespace UsoIA.UI
             c.TuvoClaude = Json.Logico(o, "tuvoClaude") ?? false;
             c.TuvoCodex = Json.Logico(o, "tuvoCodex") ?? false;
             c.Presentado = Json.Logico(o, "presentado") ?? false;
+            // La versión 1.0 estaba solo en español y no guardaba el idioma: a quien ya la usaba le sigue en español.
+            c.Ingles = Json.Texto(o, "idioma") == "en";
             return c;
         }
 
@@ -64,7 +84,8 @@ namespace UsoIA.UI
                 { "enBarra", EnBarra }, { "barraIzquierda", BarraIzquierda }, { "barraDx", BarraDx }, { "rincon", Rincon },
                 { "dx", Dx }, { "dy", Dy }, { "pantalla", Pantalla }, { "libre", Libre }, { "escala", Escala }, { "fondo", Fondo },
                 { "siempreArriba", SiempreArriba }, { "intervalo", Intervalo }, { "gpt", Gpt }, { "rutaClaude", RutaClaude },
-                { "rutaCodex", RutaCodex }, { "tuvoClaude", TuvoClaude }, { "tuvoCodex", TuvoCodex }, { "presentado", Presentado } }));
+                { "rutaCodex", RutaCodex }, { "tuvoClaude", TuvoClaude }, { "tuvoCodex", TuvoCodex }, { "presentado", Presentado },
+                { "idioma", Ingles ? "en" : "es" } }));
         }
 
         static void Escribir(string f, string t)

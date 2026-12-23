@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using static UsoIA.Core.Idioma;
 
 namespace UsoIA.Core
 {
@@ -26,8 +27,11 @@ namespace UsoIA.Core
     public sealed class Medidor
     {
         public string Id;
-        public string Nombre;
-        public string Corto;
+        /// <summary>El nombre va en los dos idiomas: así un dato guardado se lee bien aunque después se cambie.</summary>
+        public string NombreEs, NombreEn, CortoEs, CortoEn;
+        public Medidor Poner(string en, string es, string cortoEn, string cortoEs) { NombreEn = en; NombreEs = es; CortoEn = cortoEn; CortoEs = cortoEs; return this; }
+        public string Nombre { get { return T(NombreEn ?? NombreEs, NombreEs); } }
+        public string Corto { get { return T(CortoEn ?? CortoEs, CortoEs); } }
         /// <summary>0 a 100, tal como lo informa el proveedor.</summary>
         public double Usado;
         public DateTimeOffset? Reinicio;
@@ -83,7 +87,7 @@ namespace UsoIA.Core
                 { "plan", Plan },
                 { "tomado", TomadoEn.HasValue ? TomadoEn.Value.ToString("o", CultureInfo.InvariantCulture) : null },
                 { "medidores", Medidores.Select(m => (object)new Dictionary<string, object> {
-                    { "id", m.Id }, { "nombre", m.Nombre }, { "corto", m.Corto }, { "usado", m.Usado },
+                    { "id", m.Id }, { "nombre", m.NombreEs }, { "corto", m.CortoEs }, { "nombreEn", m.NombreEn }, { "cortoEn", m.CortoEn }, { "usado", m.Usado },
                     { "reinicio", m.Reinicio.HasValue ? m.Reinicio.Value.ToString("o", CultureInfo.InvariantCulture) : null } }).ToList() }
             };
         }
@@ -97,7 +101,8 @@ namespace UsoIA.Core
                 if (!u.HasValue) continue;
                 l.Medidores.Add(new Medidor
                 {
-                    Id = Json.Texto(x, "id"), Nombre = Json.Texto(x, "nombre"), Corto = Json.Texto(x, "corto"),
+                    Id = Json.Texto(x, "id"), NombreEs = Json.Texto(x, "nombre"), CortoEs = Json.Texto(x, "corto"),
+                    NombreEn = Json.Texto(x, "nombreEn"), CortoEn = Json.Texto(x, "cortoEn"),
                     Usado = Medidas.Limitar(u.Value), Reinicio = Fechas.Iso(Json.Texto(x, "reinicio"))
                 });
             }
@@ -131,8 +136,6 @@ namespace UsoIA.Core
 
     public static class Fechas
     {
-        static readonly CultureInfo Es = new CultureInfo("es-AR");
-
         public static DateTimeOffset? Iso(string s)
         {
             DateTimeOffset d;
@@ -145,29 +148,36 @@ namespace UsoIA.Core
             return new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero).AddSeconds(segundos);
         }
 
+        /// <summary>En inglés, AM/PM o 24 horas según cómo esté configurado Windows. En español, siempre 24.</summary>
+        static string Hora(DateTimeOffset l)
+        {
+            bool doce = Ingles && !CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H");
+            return l.ToString(doce ? "h:mm tt" : "HH:mm", CultureInfo.InvariantCulture);
+        }
+
         /// <summary>"hoy 20:23", "mañana 04:59", "sáb 26 a las 04:59" en la hora de la compu.</summary>
-        public static string Cuando(DateTimeOffset d, DateTimeOffset ahora)
+        public static string Cuando(DateTimeOffset d, DateTimeOffset ahora, bool sinHoy = false)
         {
             // Se redondea al minuto: 04:59:59 se lee como 05:00.
             var l = d.AddSeconds(30).ToLocalTime(); var a = ahora.ToLocalTime();
-            string hora = l.ToString("HH:mm", Es);
+            string hora = Hora(l);
             int dias = (l.Date - a.Date).Days;
-            if (dias == 0) return "hoy " + hora;
-            if (dias == 1) return "mañana " + hora;
-            if (dias == -1) return "ayer " + hora;
-            string[] sem = { "dom", "lun", "mar", "mié", "jue", "vie", "sáb" };
-            return sem[(int)l.DayOfWeek] + " " + l.Day + " a las " + hora;
+            if (dias == 0) return sinHoy ? hora : T("today at ", "hoy ") + hora;
+            if (dias == 1) return T("tomorrow at ", "mañana ") + hora;
+            if (dias == -1) return T("yesterday at ", "ayer ") + hora;
+            var sem = T("Sun Mon Tue Wed Thu Fri Sat", "dom lun mar mié jue vie sáb").Split(' ');
+            return sem[(int)l.DayOfWeek] + " " + l.Day + T(" at ", " a las ") + hora;
         }
 
         public static string Falta(TimeSpan t)
         {
-            if (t.TotalSeconds <= 0) return "ahora";
+            if (t.TotalSeconds <= 0) return T("a moment", "un momento");
             int min = (int)Math.Ceiling(t.TotalMinutes);
             if (min < 60) return min + " min";
             int h = min / 60; min %= 60;
             if (h < 24) return min == 0 ? h + " h" : h + " h " + min + " min";
             int d = h / 24; h %= 24;
-            string sd = d == 1 ? "1 día" : d + " días";
+            string sd = d == 1 ? T("1 day", "1 día") : d + T(" days", " días");
             return h == 0 ? sd : sd + " " + h + " h";
         }
 
