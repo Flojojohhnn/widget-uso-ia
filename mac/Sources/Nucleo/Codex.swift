@@ -1,5 +1,8 @@
 import Foundation
 
+/// Lo que va contestando Codex (se usa siempre con la llave tomada).
+private final class Respuestas: @unchecked Sendable { var cuenta: Any?, limites: Any? }
+
 /// Límites de Codex incluidos en el plan de ChatGPT. Se los pide al Codex oficial por su interfaz
 /// documentada (codex app-server, método account/rateLimits/read). No gasta tokens ni lee credenciales.
 public final class FuenteCodex {
@@ -27,7 +30,7 @@ public final class FuenteCodex {
         let entrada = Pipe(), salida = Pipe()
         p.standardInput = entrada; p.standardOutput = salida; p.standardError = FileHandle.nullDevice
         let inicio = DispatchSemaphore(value: 0), fin = DispatchSemaphore(value: 0), llave = NSLock()
-        var cuenta: Any?, limites: Any?
+        let r = Respuestas()
         guard (try? p.run()) != nil else { return nil }
         let h = salida.fileHandleForReading
         Thread.detachNewThread {
@@ -42,11 +45,11 @@ public final class FuenteCodex {
                     llave.lock()
                     switch Json.numero(o, "id") {
                     case 1: inicio.signal()
-                    case 2: cuenta = o
-                    case 3: limites = o
+                    case 2: r.cuenta = o
+                    case 3: r.limites = o
                     default: break
                     }
-                    let listo = cuenta != nil && limites != nil
+                    let listo = r.cuenta != nil && r.limites != nil
                     llave.unlock()
                     if listo { fin.signal() }
                 }
@@ -65,7 +68,7 @@ public final class FuenteCodex {
         for _ in 0..<30 where p.isRunning { usleep(50_000) }
         Procesos.matar(p)
         llave.lock(); defer { llave.unlock() }
-        return cuenta == nil && limites == nil ? nil : (cuenta, limites)
+        return r.cuenta == nil && r.limites == nil ? nil : (r.cuenta, r.limites)
     }
 
     public static func interpretar(_ cuenta: Any?, _ limites: Any?) -> Lectura {

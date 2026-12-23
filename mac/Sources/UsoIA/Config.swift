@@ -55,7 +55,7 @@ final class Config {
         return (Lectura.deJson(Json.en(o, "claude")), Lectura.deJson(Json.en(o, "codex")))
     }
 
-    // MARK: abrir al iniciar sesión, por el mecanismo de macOS (Ajustes del Sistema > General > Ítems de inicio)
+    // MARK: abrir al iniciar sesión, por el mecanismo de macOS (Configuración del Sistema > General > Ítems de inicio)
 
     static var alIniciar: Bool { SMAppService.mainApp.status == .enabled }
 
@@ -72,7 +72,7 @@ final class Config {
             SMAppService.openSystemSettingsLoginItems()
             return "macOS pide que lo permitas vos: activá Uso IA en Ítems de inicio."
         }
-        return si && !alIniciar ? "macOS no lo permitió. Podés agregar Uso IA a mano en Ajustes del Sistema, General, Ítems de inicio." : nil
+        return si && !alIniciar ? "macOS no lo permitió. Podés agregar Uso IA a mano en Configuración del Sistema, General, Ítems de inicio." : nil
     }
 }
 

@@ -18,18 +18,33 @@ jobs:
       - uses: actions/checkout@v4
       - name: Probar la lectura de datos
         run: swift run --package-path mac Pruebas
-  mac:
+  construir:
     needs: nucleo
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    runs-on: macos-26
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Compilar y empaquetar
         run: bash mac/empaquetar.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UsoIA-Mac
+          path: mac/dist
+  probar:
+    # Se prueba el mismo archivo que se publica, en chip Apple y en Intel.
+    needs: construir
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: UsoIA-Mac
+          path: dist
       - name: Probar la lectura de datos
         run: swift run --package-path mac Pruebas
       - name: Programas oficiales para la prueba completa
@@ -38,17 +53,27 @@ jobs:
         working-directory: tools/mock
         run: bash certificados.sh
       - name: Probar el widget instalado
-        id: prueba
-        continue-on-error: true
         run: |
-          set -o pipefail
-          bash tools/prueba-mac.sh mac/dist/UsoIA-Mac.dmg mac/dist/capturas 2>&1 | tee mac/dist/prueba.txt
+          set -o pipefail; mkdir -p resultado
+          bash tools/prueba-mac.sh dist/UsoIA-Mac.dmg resultado/capturas 2>&1 | tee resultado/prueba.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: resultado-${{ matrix.os }}
-          path: mac/dist
-          retention-days: 5
-      - name: Avisar si falló alguna prueba
-        if: steps.prueba.outcome == 'failure'
-        run: exit 1
+          path: resultado
+  publicar:
+    # Solo llega acá si todas las pruebas dieron bien.
+    needs: probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: r
+      - name: Publicar en la rama de resultados
+        run: |
+          mkdir p && cp r/UsoIA-Mac/* p/ && for d in r/resultado-*; do cp -r "$d" "p/${d#r/resultado-}"; done; cd p
+          git init -q && git checkout -q -b resultado-mac
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Resultado de ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultado-mac
