@@ -31,7 +31,6 @@ final class Panel: NSPanel {
     func dibujar() {
         level = motor.config.siempreArriba ? .floating : .normal
         vista.rootView = Flotante(tarjeta: tarjeta())
-        vista.layoutSubtreeIfNeeded()
         let t = vista.fittingSize
         if t != frame.size && t.width > 0 { setContentSize(t); invalidateShadow() }
         ubicar()

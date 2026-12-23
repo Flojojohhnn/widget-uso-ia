@@ -16,13 +16,6 @@ item() {
   sed 's/^/  accesibilidad: /' "$tmp/ax.txt" >&2
 }
 menu() { raton marcos "Uso IA" | awk '$1 == 101 {f=1} END {exit !f}'; }
-# Si la Terminal no abre, distingue si es el widget o la Mac de prueba.
-diagnostico() {
-  sample UsoIA 2 -file "$salida/muestra-$RANDOM.txt" >/dev/null 2>&1; ls -la@ "$datos/trabajo" | sed 's/^/    /'
-  log show --last 2m --style compact --predicate 'process == "UsoIA" OR process == "syspolicyd" OR process == "launchservicesd" OR process == "CoreServicesUIAgent"' 2>/dev/null | tail -400 > "$salida/registro-macos-$RANDOM.txt"
-  local t=$SECONDS; perl -e 'alarm 60; exec @ARGV' open -a Terminal; echo "    abrir la Terminal a mano: código $?, $((SECONDS-t)) s"
-  hasta 30 pgrep -x Terminal; echo "    Terminal andando: $(pgrep -x Terminal || echo no), $((SECONDS-t)) s"
-}
 escape() { osascript -e 'tell application "System Events" to key code 53' 2>/dev/null; sleep 1; }
 # hasta <segundos> <orden>: espera a que se cumpla
 hasta() { local n=$1; shift; for _ in $(seq 1 "$n"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
@@ -41,6 +34,13 @@ escena() {
 proxy=http://127.0.0.1:
 base='"gpt":false'
 sw_vers; uname -m; claude --version
+
+# La Terminal y los avisos de macOS necesitan el servicio de íconos. En las Intel con macOS 26 de GitHub viene colgado:
+# se lo reinicia y, si sigue igual, lo que depende de él figura como "sin probar" y no como bien ni como falla.
+iconos() { perl -e 'alarm 15; exec @ARGV' "$tmp/raton" icono; }
+iconos || { sudo -n killall -9 iconservicesagent iconservicesd 2>/dev/null; sleep 3; iconos; }; iconos; con_iconos=$?
+[ $con_iconos = 0 ] || echo "  esta Mac de prueba no entrega íconos"
+ver_con_iconos() { if [ $con_iconos = 0 ]; then ver "$@"; else echo "  sin probar   $2"; fi; }
 
 echo "== instalar"
 hdiutil attach -nobrowse -quiet "$dmg"; ls "/Volumes/Uso IA"; ditto "/Volumes/Uso IA/Uso IA.app" "$app"; hdiutil detach -quiet "/Volumes/Uso IA"
@@ -83,7 +83,7 @@ raton tocar $((ax+aw-90)) $((ay+ah-118)); sleep 2; foto 06c-en-espanol; grep -q 
 escena 03b-menu-en-espanol ok "{$base,\"idioma\":\"es\"}"; read -r x y w h <<<"$(marco)"; raton derecho $((x+60)) $((y+70)); sleep 1; foto 03b-menu-en-espanol; escape
 escena 07-sin-conectar ok "{$base}" no
 registro | grep -q SinConectar; ver $? 'sin conectar'
-read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); hasta 40 pgrep -f 'auth login --claudeai'; r=$?; sleep 3; foto 07b-tocar-conectar; [ $r = 0 ] || diagnostico; ver $r 'Conectar abre el ingreso oficial de Claude en la Terminal'
+read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); hasta 40 pgrep -f 'auth login --claudeai'; r=$?; sleep 3; foto 07b-tocar-conectar; ver_con_iconos $r 'Conectar abre el ingreso oficial de Claude en la Terminal'
 pkill -f 'auth login --claudeai'; sleep 3; pkill -x Safari; pkill -x Terminal; pkill -f 'Google Chrome'
 escena 08-sesion-vencida 401 "{$base,\"tuvoClaude\":true}"; registro | grep -q Vencido; ver $? 'sesión vencida'
 escena 09-sin-dato 429 "{$base}"; registro | grep -q NoDisponible; ver $? 'el proveedor no da el dato'
@@ -103,11 +103,10 @@ echo "== sin Claude Code"
 c="$(command -v claude)"; mv "$c" "$c.x"; proxy=
 seg=110 escena 12-falta-claude-code ok "{$base}" no; registro | grep -q NoInstalado; ver $? 'avisa que falta Claude Code'
 read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 6; foto 13-instalar-pregunta; raton marcos "Uso IA" | sed 's/^/    ventana /'
-[ "$(raton marcos "Uso IA" | wc -l)" -ge 2 ] || diagnostico
 osascript -e 'tell application "System Events" to keystroke return'
 for _ in $(seq 1 45); do sleep 2; [ -x "$HOME/.local/bin/claude" ] && break; done; sleep 10; foto 14-instalador-oficial
-[ -x "$HOME/.local/bin/claude" ]; ver $? 'el botón Instalar baja el Claude Code oficial'
-registro | grep -q SinConectar; ver $? 'y el widget lo encuentra solo, sin reiniciar'
+[ -x "$HOME/.local/bin/claude" ]; ver_con_iconos $? 'el botón Instalar baja el Claude Code oficial'
+registro | grep -q SinConectar; ver_con_iconos $? 'y el widget lo encuentra solo, sin reiniciar'
 mv "$c.x" "$c"; pkill -x Terminal
 
 echo "== primera apertura de una descarga (lo que ve quien la baja)"
