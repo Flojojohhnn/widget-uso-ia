@@ -1,0 +1,98 @@
+== pantallas del instalador
+== instalar
+  bien   instalador, código 0
+  bien   quedó instalado sin administrador
+  bien   arranca con Windows
+== 00c-recien-instalado
+  bien   recién instalado abre en inglés
+  textos: Uso IA | Claude | Pro | Refresh now | Settings | Hide (the icon stays by the clock) | 5-hour session | 63% | left | Resets today at 4:07 AM, in 2 h 24 min | Week | 39% | Resets Sat 26 at 9:43 AM, in 3 days 8 h | Week, Fable | 16% | Updated 1:42 AM
+  bien   todo en 'en' (recién instalado) 
+  textos: Refresh now | Hide | Floating on the desktop | On the taskbar | Show what's left | Show what's used | Settings… | Exit | Uso IA | Claude | Pro | Settings | Hide (the icon stays by the clock) | 5-hour session | 63% | left | Resets today at 4:07 AM, in 2 h 24 min | Week | 39% | Resets Sat 26 at 9:43 AM, in 3 days 8 h | Week, Fable | 16% | Updated 1:42 AM
+  bien   todo en 'en' (menú) 
+  bien   se cambia a español desde el menú
+  textos: Uso IA | Claude | Pro | Actualizar ahora | Ajustes | Ocultar (queda el ícono junto al reloj) | Sesión de 5 horas | queda | 63 % | Se renueva hoy 04:07, en 2 h 24 min | Semana | 39 % | Se renueva sáb 26 a las 09:43, en 3 días 8 h | Semana, Fable | 16 % | Actualizado 01:42
+  bien   todo en 'es' (después de cambiar) 
+  bien   al reabrir sigue en español
+  textos: Uso IA | Claude | Pro | Actualizar ahora | Ajustes | Ocultar (queda el ícono junto al reloj) | Sesión de 5 horas | queda | 63 % | Se renueva hoy 04:07, en 2 h 24 min | Semana | 39 % | Se renueva sáb 26 a las 09:43, en 3 días 8 h | Semana, Fable | 16 % | Actualizado 01:42 | Uso IA: ajustes | System Menu Bar | System | Minimize | Maximize | Close | Cuentas | Claude Pro | Conectada. Actualizado 01:42. | Cambiar cuenta | GPT, por Codex | Apagado. Muestra los límites de tu plan de ChatGPT que informa Codex. | Mostrar GPT | Dónde se ve | Lugar | Flotando | Barra de tareas | Rincón | Arriba, izquierda | Arriba, derecha | Abajo, izquierda | Abajo, derecha | También lo podés arrastrar con el mouse a donde quieras. | Siempre por encima | Siempre por encima de las otras ventanas | Cómo se ve | Las barras muestran | Lo que queda | Lo usado | Tamaño | Chico | Normal | Grande | Fondo | Lleno | Suave | Transparente | Funcionamiento | Idioma | Actualizar cada | 3 min | 5 min | 10 min | 15 min | Abrir con Windows
+  bien   todo en 'es' (ajustes, al reabrir) 
+  bien   vuelve a inglés desde los ajustes
+  textos: Uso IA | Claude | Pro | Refresh now | Settings | Hide (the icon stays by the clock) | 5-hour session | 63% | left | Resets today at 4:07 AM, in 2 h 24 min | Week | 39% | Resets Sat 26 at 9:43 AM, in 3 days 8 h | Week, Fable | 16% | Updated 1:42 AM | Uso IA: settings | System Menu Bar | System | Minimize | Maximize | Close | Accounts | Claude Pro | Connected. Updated 1:42 AM. | Switch account | GPT, via Codex | Off. Shows your ChatGPT plan limits as reported by Codex. | Show GPT | Where it shows | Place | Floating | Taskbar | Corner | Top left | Top right | Bottom left | Bottom right | You can also drag it anywhere with the mouse. | Always on top | Always on top of other windows | How it looks | Bars show | What's left | What's used | Size | Small | Normal | Large | Background | Solid | Soft | See-through | General | Language | Refresh every | 3 min | 5 min | 10 min | 15 min | Open with Windows
+  bien   todo en 'en' (ajustes abiertos) 
+== 01-flotante
+2026-12-23 01:43:15  Claude: Ok
+  bien   lee los porcentajes con el Claude Code oficial
+  bien   porcentajes: 37,61,84
+  bien   abajo a la derecha: 1578,748,1904,1016 en 1920x1032
+  memoria: 39 MB privados, 56 MB en uso; CPU 0.28 s
+  CPU en reposo: 0.16 %
+  bien   no guarda nada de la sesión en sus archivos
+  una consulta tarda 1.3 s
+== arrastrar
+  bien   se movió a 1078,308
+  bien   al reabrir vuelve al mismo lugar: 1078,308
+== 04-barra-de-tareas
+  bien   adentro de la barra: tira 1315,1040,1678,1071; barra 0,1032,1920,1080
+== 06-ajustes
+== 07-sin-conectar
+  bien   sin conectar
+  bien   Conectar abre el ingreso oficial de Claude
+  textos: Uso IA | Claude | Refresh now | Settings | Hide (the icon stays by the clock) | Not connected | Sign in with your account once and you're set. | Connect
+  bien   todo en 'en' (sin conectar) 
+== 08-sesion-vencida
+  bien   sesión vencida
+  textos: Uso IA | Claude | Refresh now | Settings | Hide (the icon stays by the clock) | Your session expired | Sign in again to see your usage. | Sign in again
+  bien   todo en 'en' (sesión vencida) 
+== 09-sin-dato
+  bien   el proveedor no da el dato
+  bien   no inventa porcentajes
+== 10-dato-viejo
+  textos: Uso IA | Claude | Pro | Refresh now | Settings | Hide (the icon stays by the clock) | 5-hour session | no data | Already reset, waiting for new data | Week | 7% | left | Resets tomorrow at 7:44 AM, in 1 day 6 h | No new data. Last: 12:54 AM
+  bien   todo en 'en' (dato viejo) 
+== 10b-sin-internet
+  bien   sin internet
+== 11-gpt-sin-conectar
+2026-12-23 01:44:34  Claude: Ok
+2026-12-23 01:44:34  Codex: SinConectar
+  bien   habla con el Codex oficial
+== en español
+== 16-es-flotante
+  textos: Uso IA | Claude | Pro | Actualizar ahora | Ajustes | Ocultar (queda el ícono junto al reloj) | Sesión de 5 horas | queda | 63 % | Se renueva hoy 04:09, en 2 h 24 min | Semana | 39 % | Se renueva sáb 26 a las 09:45, en 3 días 8 h | Semana, Fable | 16 % | Actualizado 01:44
+  bien   todo en 'es' (flotante) 
+  textos: Actualizar ahora | Ocultar | Flotando en el escritorio | En la barra de tareas | Mostrar lo que queda | Mostrar lo usado | Ajustes… | Salir | Uso IA | Claude | Pro | Ajustes | Ocultar (queda el ícono junto al reloj) | Sesión de 5 horas | queda | 63 % | Se renueva hoy 04:09, en 2 h 24 min | Semana | 39 % | Se renueva sáb 26 a las 09:45, en 3 días 8 h | Semana, Fable | 16 % | Actualizado 01:44
+  bien   todo en 'es' (menú) 
+== 18-es-barra
+== 19-es-sin-dato
+  textos: Uso IA | Claude | Pro | Actualizar ahora | Ajustes | Ocultar (queda el ícono junto al reloj) | Claude no pasó el dato | Vuelvo a probar solo en unos minutos.
+  bien   todo en 'es' (sin dato) 
+== sin Claude Code
+== 12-falta-claude-code
+  bien   avisa que falta Claude Code
+  textos: Uso IA: install | System Menu Bar | System | Close | Claude Code is Anthropic's official app, and it gives the widget its data.
+
+A window will open to download and install it from claude.ai. | Not now | Install | Uso IA | Claude | Refresh now | Settings | Hide (the icon stays by the clock) | Claude Code isn't installed | The widget gets its data from Claude Code, the official app.
+  bien   todo en 'en' (falta Claude Code) 
+  bien   el botón Instalar baja el Claude Code oficial
+  bien   y el widget lo encuentra solo, sin reiniciar
+== actualizar desde la versión 1.0
+  bien   instalada la 1.0.0.0
+== 20-version-1.0
+  enBarra=False rincon=arriba-derecha dx=40 dy=50 libre=False escala=1.25 fondo=0.88 intervalo=10 siempreArriba=False gpt=False presentado=True tuvoClaude=True
+  bien   actualizada a la 1.1.0.0
+  bien   conserva todas las preferencias
+  bien   a quien ya lo tenía le sigue en español
+  textos: Uso IA | Claude | Pro | Actualizar ahora | Ajustes | Ocultar (queda el ícono junto al reloj) | Sesión de 5 horas | usado | 37 % | Se renueva hoy 04:09, en 2 h 24 min | Semana | 61 % | Se renueva sáb 26 a las 09:45, en 3 días 8 h | Semana, Fable | 84 % | Actualizado 01:45
+  bien   todo en 'es' (actualizado) 
+  bien   sigue arrancando con Windows
+  bien   si al actualizar elige inglés, cambia solo el idioma
+  textos: Uso IA | Claude | Pro | Refresh now | Settings | Hide (the icon stays by the clock) | 5-hour session | 37% | used | Resets today at 4:09 AM, in 2 h 24 min | Week | 61% | Resets Sat 26 at 9:45 AM, in 3 days 8 h | Week, Fable | 84% | Updated 1:45 AM
+  bien   todo en 'en' (actualizado a inglés) 
+  bien   otra actualización no lo toca
+  bien   instalado en español, abre en español
+  textos: Uso IA | Claude | Pro | Actualizar ahora | Ajustes | Ocultar (queda el ícono junto al reloj) | Sesión de 5 horas | queda | 63 % | Se renueva hoy 04:09, en 2 h 24 min | Semana | 39 % | Se renueva sáb 26 a las 09:45, en 3 días 8 h | Semana, Fable | 16 % | Actualizado 01:45
+  bien   todo en 'es' (instalado en español) 
+== actualizar encima y desinstalar
+  bien   reinstala encima, cerrándolo antes
+  bien   se desinstala
+  bien   borra sus datos
+  bien   deja de arrancar con Windows
+FALLAS: 0
