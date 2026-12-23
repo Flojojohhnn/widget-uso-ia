@@ -18,7 +18,8 @@ item() {
 menu() { raton marcos "Uso IA" | awk '$1 == 101 {f=1} END {exit !f}'; }
 # Si la Terminal no abre, distingue si es el widget o la Mac de prueba.
 diagnostico() {
-  sample UsoIA 2 -file "$salida/muestra-$RANDOM.txt" >/dev/null 2>&1; ls -la "$datos/trabajo" | sed 's/^/    /'
+  sample UsoIA 2 -file "$salida/muestra-$RANDOM.txt" >/dev/null 2>&1; ls -la@ "$datos/trabajo" | sed 's/^/    /'
+  log show --last 2m --style compact --predicate 'process == "UsoIA" OR process == "syspolicyd" OR process == "launchservicesd" OR process == "CoreServicesUIAgent"' 2>/dev/null | tail -400 > "$salida/registro-macos-$RANDOM.txt"
   local t=$SECONDS; perl -e 'alarm 60; exec @ARGV' open -a Terminal; echo "    abrir la Terminal a mano: código $?, $((SECONDS-t)) s"
   hasta 30 pgrep -x Terminal; echo "    Terminal andando: $(pgrep -x Terminal || echo no), $((SECONDS-t)) s"
 }
@@ -102,6 +103,7 @@ echo "== sin Claude Code"
 c="$(command -v claude)"; mv "$c" "$c.x"; proxy=
 seg=110 escena 12-falta-claude-code ok "{$base}" no; registro | grep -q NoInstalado; ver $? 'avisa que falta Claude Code'
 read -r x y w h <<<"$(marco)"; raton tocar $((x+60)) $((y+h-30)); sleep 6; foto 13-instalar-pregunta; raton marcos "Uso IA" | sed 's/^/    ventana /'
+[ "$(raton marcos "Uso IA" | wc -l)" -ge 2 ] || diagnostico
 osascript -e 'tell application "System Events" to keystroke return'
 for _ in $(seq 1 45); do sleep 2; [ -x "$HOME/.local/bin/claude" ] && break; done; sleep 10; foto 14-instalador-oficial
 [ -x "$HOME/.local/bin/claude" ]; ver $? 'el botón Instalar baja el Claude Code oficial'

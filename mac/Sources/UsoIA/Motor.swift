@@ -104,7 +104,11 @@ final class Motor: ObservableObject {
 
     /// Instala o abre el ingreso oficial, según lo que falte. Todo pasa en la Terminal, con el programa del proveedor.
     func resolver(claude c: Bool) {
-        if (c ? claude : codex).estado == .noInstalado { instalar(claude: c) } else { entrar(claude: c) }
+        // Fuera del manejo del clic, para que el botón no quede apretado mientras se pregunta.
+        DispatchQueue.main.async { [weak self] in
+            guard let s = self else { return }
+            if (c ? s.claude : s.codex).estado == .noInstalado { s.instalar(claude: c) } else { s.entrar(claude: c) }
+        }
     }
 
     func entrar(claude c: Bool) {
@@ -129,13 +133,13 @@ final class Motor: ObservableObject {
         if let d = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"], !d.isEmpty { t += "export CLAUDE_CONFIG_DIR=\(Motor.comillas(d))\n" }
         t += "cd \"$HOME\"; clear; echo \(Motor.comillas("Uso IA: " + titulo)); echo\n\(orden)\necho; echo \(Motor.comillas(T("You can close this window now and go back to the widget.", "Ya podés cerrar esta ventana para volver al widget.")))\n"
         try? FileManager.default.removeItem(at: marca)
-        guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal"),
-              (try? Data(t.utf8).write(to: guion, options: .atomic)) != nil,
+        guard (try? Data(t.utf8).write(to: guion, options: .atomic)) != nil,
               (try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: guion.path)) != nil else { noAbrio(); return }
         esperando = true; avisar()
-        NSWorkspace.shared.open([guion], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, error in
+        DispatchQueue.global().async { [weak self] in
+            let s = Procesos.correr("/usr/bin/open", ["-b", "com.apple.Terminal", guion.path], carpeta: nil, entorno: ProcessInfo.processInfo.environment, segundos: 60)
             DispatchQueue.main.async {
-                if error != nil { self?.esperando = false; self?.avisar(); self?.noAbrio() } else { self?.vigilar(marca, desde: Date()) }
+                if s.codigo != 0 { self?.esperando = false; self?.avisar(); self?.noAbrio() } else { self?.vigilar(marca, desde: Date()) }
             }
         }
     }
