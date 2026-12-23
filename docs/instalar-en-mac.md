@@ -34,3 +34,7 @@ GPT aparece si tenés Codex con la sesión abierta. También se prende en Ajuste
 ## Desinstalar
 
 Si activaste **Abrir al iniciar sesión**, apagalo en Ajustes. Después elegí **Salir** en el menú, mandá la app a la papelera y borrá la carpeta `UsoIA` de `~/Library/Application Support`.
+
+## Qué se probó
+
+En Macs de GitHub con macOS 15, 26 y 27 (chip Apple) y con macOS 15 y 26 (Intel), con el Claude Code oficial y **datos inventados**. En la Intel con macOS 26 no se pudieron probar los botones **Conectar** e **Instalar**, por un problema de esa Mac de prueba. Todavía no se probó en una Mac de uso diario con una cuenta real, ni en macOS 13 y 14.

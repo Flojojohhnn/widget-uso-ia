@@ -33,3 +33,7 @@ GPT shows up if you have Codex with an open session. You can also turn it on in 
 ## Uninstall
 
 If you turned on **Open at login**, turn it off in Settings. Then choose **Exit** in the menu, move the app to the Trash, and delete the `UsoIA` folder in `~/Library/Application Support`.
+
+## What has been tested
+
+On GitHub's Macs running macOS 15, 26 and 27 (Apple chip) and macOS 15 and 26 (Intel), with the official Claude Code and **made-up data**. On Intel with macOS 26, the **Connect** and **Install** buttons couldn't be tested because of a problem with that test machine. It hasn't been tested yet on an everyday Mac with a real account, or on macOS 13 and 14.
