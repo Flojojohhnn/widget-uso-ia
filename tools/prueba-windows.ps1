@@ -80,10 +80,6 @@ function Registro { if (Test-Path "$datos\registro.txt") { (Get-Content "$datos\
 $base = '"presentado":true,"gpt":false,"idioma":"en"'
 $baseEs = '"presentado":true,"gpt":false,"idioma":"es"'
 
-# Los avisos de Windows ("se abre al iniciar sesión") taparían el menú justo cuando se lo toca.
-New-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Force | Out-Null
-Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' ToastEnabled 0 -Type DWord
-
 "== pantallas del instalador"
 foreach ($i in @(@('00a-instalador', ''), @('00b-instalador-es', '/LANG=es'))) {
   if ($i[1]) { Start-Process $Instalador $i[1] } else { Start-Process $Instalador; Start-Sleep 4; Foto '00-instalador-idioma'; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
@@ -100,7 +96,10 @@ Ver ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').Us
 $script:cfg = "$env:TEMP\claude-nuevo"; Sesion $script:cfg
 Escena '00c-recien-instalado' 'ok' $null $true '' $true
 Ver ((Valor 'idioma') -eq 'en') 'recién instalado abre en inglés'; MismoIdioma 'en' 'recién instalado'
-Menu; Foto '00d-menu'; MismoIdioma 'en' 'menú'; TocarTexto 'Español'; Foto '00e-menu-a-espanol'
+Menu; Foto '00d-menu'; MismoIdioma 'en' 'menú'; TocarTexto 'Español'
+# El aviso de Windows de "se abre al iniciar sesión" puede aparecer justo encima del menú: se espera a que se vaya.
+if ((Valor 'idioma') -ne 'es') { '  un aviso de Windows tapó el menú, pruebo de nuevo'; Start-Sleep 10; Menu; TocarTexto 'Español' }
+Foto '00e-menu-a-espanol'
 Ver ((Valor 'idioma') -eq 'es') 'se cambia a español desde el menú'; MismoIdioma 'es' 'después de cambiar'
 Start-Process $exe '--cerrar' -Wait; Start-Process $exe '--ajustes'; Start-Sleep 5; Foto '00f-ajustes-es'
 Ver ((Valor 'idioma') -eq 'es') 'al reabrir sigue en español'; MismoIdioma 'es' 'ajustes, al reabrir'
